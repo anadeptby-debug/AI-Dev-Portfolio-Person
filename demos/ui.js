@@ -67,9 +67,8 @@ export const action = (label, id, { value, primary = false, disabled = false } =
     ${value === undefined ? "" : `data-value="${escape(value)}"`}${disabled ? " disabled" : ""}>${escape(label)}</button>`;
 export const primary = (label) => `<button class="product-button primary" type="submit">${escape(label)}</button>`;
 export const pill = (text, tone = "") => `<span class="product-pill ${tone}">${escape(text)}</span>`;
-// Заголовок экрана нужен для фокуса и экранных дикторов; видимую роль играют шаги и подсказка
 export const heading = (title, _description = "", extra = "") =>
-  `<div class="product-heading"><h3 class="product-sr">${escape(title)}</h3>${extra}</div>`;
+  `<div class="product-heading"><h3>${escape(title)}</h3>${extra}</div>`;
 export const metric = (name, value, note = "") =>
   `<div class="product-metric"><span>${escape(name)}</span><strong>${escape(value)}</strong>${note ? `<small>${escape(note)}</small>` : ""}</div>`;
 export const empty = (text) => `<p class="product-empty">${escape(text)}</p>`;

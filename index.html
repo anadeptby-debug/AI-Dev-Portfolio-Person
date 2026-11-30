@@ -28,6 +28,7 @@
   --bg:#0e1116;--surface:#1a1e25;--text:#eef0f3;--hint:#98a0ae;--link:#7aa7ff;--accent:#4c8bf5;
 }}
 *{box-sizing:border-box}
+b,strong,th,h1,h2,h3,h4,h5{font-weight:600}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit}
 a{color:var(--link);text-decoration:none}
@@ -43,7 +44,7 @@ p{margin:0}
 .top{position:sticky;top:0;z-index:4;display:flex;gap:12px;align-items:center;padding:10px 16px;
   background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--shadow)}
 .ava{width:42px;height:42px;border-radius:50%;flex:none;object-fit:cover;background:var(--accent);color:var(--on-accent);
-  display:grid;place-items:center;font:700 15px/1 var(--display)}
+  display:grid;place-items:center;font:600 15px/1 var(--display)}
 .who b{display:block;font:600 15px/1.2 var(--display)}
 .who span{color:var(--hint);font-size:13px}
 
@@ -54,7 +55,7 @@ p{margin:0}
   box-shadow:var(--shadow);scroll-margin-bottom:calc(125px + env(safe-area-inset-bottom))}
 .b.me{align-self:flex-end;background:var(--accent);color:var(--on-accent);border-radius:18px;border-bottom-right-radius:6px;margin-top:10px}
 .b.full{max-width:100%;width:100%;padding:0;background:none;box-shadow:none;border-radius:0}
-.b h2{font:700 21px/1.2 var(--display);letter-spacing:-.01em;margin:2px 0 6px}
+.b h2{font:600 21px/1.2 var(--display);letter-spacing:-.01em;margin:2px 0 6px}
 .b strong{font-weight:600}
 .b .hint{color:var(--hint);font-size:13px;margin-top:8px}
 .b ul{margin:6px 0 0;padding-left:18px}.b li{margin:4px 0}
@@ -65,7 +66,7 @@ p{margin:0}
 
 /* заголовок раздела карусели */
 .rail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 2px 2px}
-.rail-head b{font:700 18px/1.2 var(--body)}
+.rail-head b{font:600 18px/1.2 var(--body)}
 .rail-head span{color:var(--hint);font-size:13px}
 .arrows{display:flex;gap:6px}
 .arrows button{width:34px;height:34px;border-radius:50%;border:0;background:var(--surface);box-shadow:var(--shadow);cursor:pointer;color:var(--text)}
@@ -81,8 +82,8 @@ p{margin:0}
 .cover .art{position:absolute;right:-34px;top:-26px;width:230px;height:230px;color:var(--c2);z-index:-1}
 .cover .event{position:absolute;left:16px;bottom:18px;max-width:78%;background:#fff;color:#1b1d22;border-radius:14px;padding:10px 13px;
   box-shadow:0 8px 20px rgba(0,0,0,.18);transform:rotate(-3deg);font-size:13.5px;line-height:1.3}
-.cover .event small{display:block;color:#6a717d;font-size:11.5px;margin-bottom:2px}
-.cover .event b{font:700 17px/1.15 var(--display);display:block;letter-spacing:-.01em}
+.cover .event small{display:block;color:#6a717d;font-size:12px;margin-bottom:2px}
+.cover .event b{font:600 17px/1.15 var(--display);display:block;letter-spacing:-.01em}
 .cover .event.tilt-r{transform:rotate(2.5deg)}
 .cover .event .ok{color:#1f9d55}.cover .event .down{color:#d64545}
 .p-other .cover .event{background:#1b1d22;color:#fff}.p-other .cover .event small{color:#a5abb6}
@@ -137,12 +138,19 @@ p{margin:0}
 .hero .close{position:absolute;top:9px;right:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
   background:var(--surface);color:var(--text);font-size:24px;line-height:1;cursor:pointer}
 .hero .kicker{color:var(--hint);font-size:13px;margin:0}
-.hero h1{font:700 clamp(22px,5.5vw,29px)/1.2 var(--body);margin:4px 0 0;overflow-wrap:anywhere}
+.hero h1{font:600 clamp(22px,5.5vw,29px)/1.2 var(--body);margin:4px 0 0;overflow-wrap:anywhere}
 .hero .lead{color:var(--text);font-size:14px;margin-top:7px}
-.content{padding:14px 18px 0;display:flex;flex-direction:column;gap:14px}
+.content{padding:22px 18px 8px;display:flex;flex-direction:column;gap:32px}
+.sec{display:flex;flex-direction:column;gap:10px;min-width:0}
+.sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sec-title{margin:0;font:600 20px/1.2 var(--body);letter-spacing:-.01em}
+.sec-sub{margin:-4px 0 2px;color:var(--hint);font-size:14px;line-height:1.45}
+.demo-frame{padding:12px;border-radius:22px;background:color-mix(in srgb,var(--c3) 7%,var(--bg));
+  border:1px solid color-mix(in srgb,var(--c3) 24%,transparent)}
+@media(max-width:420px){.demo-frame{margin-inline:-4px;padding:10px}}
 @media(max-width:420px){.content{padding-inline:12px}}
 .card2{background:var(--surface);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
-.card2 h3{font:600 13px/1.3 var(--body);color:var(--hint);margin:0 0 10px}
+.card2 h3{font:600 14px/1.3 var(--body);color:var(--hint);margin:0 0 10px}
 .stack{font-size:15px}
 .checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .checks li{display:flex;gap:10px;align-items:flex-start}
@@ -151,16 +159,16 @@ p{margin:0}
 .meta-line{margin:12px 0 0;color:var(--hint);font-size:13.5px;line-height:1.45}
 .meta-line b{color:var(--text);font-weight:600}
 .how{background:var(--surface);border-radius:20px;box-shadow:var(--shadow)}
-.how summary{cursor:pointer;padding:15px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.how summary{cursor:pointer;padding:16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .how summary::-webkit-details-marker{display:none}
-.how summary::after{content:"+";font-size:20px;line-height:1;color:var(--hint)}
+.how summary::after{content:"+";font-size:24px;line-height:1;color:var(--hint)}
 .how[open] summary::after{content:"−"}
 .how ol{margin:0;padding:0 16px 16px;list-style:none;counter-reset:st;display:flex;flex-direction:column;gap:10px}
 .how li{counter-increment:st;display:grid;grid-template-columns:24px 1fr;column-gap:10px;font-size:14px}
 .how li::before{content:counter(st);grid-row:span 2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
-  background:color-mix(in srgb,var(--c3) 15%,var(--surface));color:var(--c3);font-weight:700;font-size:12.5px}
+  background:color-mix(in srgb,var(--c3) 15%,var(--surface));color:var(--c3);font-weight:600;font-size:12.5px}
 .how li span{color:var(--hint);font-size:13.5px}
-.demo-badge{display:inline-block;margin-right:7px;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700;vertical-align:1px;
+.demo-badge{display:inline-block;margin-right:7px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;vertical-align:1px;
   border:1px solid var(--line);color:var(--hint)}
 .panel-actions{flex:none;padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;background:var(--bg);box-shadow:0 -1px 0 var(--line)}
 .panel-actions .qr{flex:1;text-align:center;padding:13px}
@@ -313,15 +321,17 @@ import { clearDemo, mountDemo } from "./demos/index.js";
         <p class="kicker">${esc(s.category || "")}</p><h1 id="pTitle">${esc(s.title)}</h1>
         <p class="lead">${esc(s.short)}</p></header>
       <div class="content">
-        ${demo ? `<section class="demo-card" aria-labelledby="demoTitle">
-          <div class="demo-heading"><h2 id="demoTitle" tabindex="-1"><span class="demo-badge">Демо</span>${esc(demo.title.replace(/^Демо\s*·\s*/, ""))}</h2>
-          <button type="button" class="demo-reset" id="demoReset">Сбросить</button></div>
-          <div id="demoMount"></div><p class="demo-note">${esc(demo.note)}</p></section>` : ""}
-        <div class="card2"><h3>${s.id === "other" ? "Что ещё делаю" : "Что сделаю для вас"}</h3>
-          <ul class="checks">${s.includes.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>
+        ${demo ? `<section class="sec demo-card" aria-labelledby="demoTitle">
+          <div class="sec-head"><h2 class="sec-title" id="demoTitle" tabindex="-1">Попробуйте сами</h2>
+            <button type="button" class="demo-reset" id="demoReset">Начать заново</button></div>
+          <p class="sec-sub"><span class="demo-badge">Демо</span>${esc(demo.title.replace(/^Демо\s*·\s*/, ""))}. Данные вымышленные.</p>
+          <div class="demo-frame"><div id="demoMount"></div></div>
+          <p class="demo-note">${esc(demo.note)}</p></section>` : ""}
+        <section class="sec"><h2 class="sec-title">${s.id === "other" ? "Что ещё делаю" : "Что сделаю для вас"}</h2>
+        <div class="card2"><ul class="checks">${s.includes.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>
           ${fits.length ? `<p class="meta-line"><b>Подходит:</b> ${esc(fits.join(", "))}</p>` : ""}
-          ${s.stack ? `<p class="meta-line"><b>Стек:</b> ${esc(s.stack)}</p>` : ""}</div>
-        ${steps.length ? `<details class="how" id="pHow"><summary>Как это устроено, по шагам</summary>
+          ${s.stack ? `<p class="meta-line"><b>Стек:</b> ${esc(s.stack)}</p>` : ""}</div></section>
+        ${steps.length ? `<details class="how" id="pHow"><summary><h2 class="sec-title">Как это устроено</h2></summary>
           <ol>${steps.map((st) => `<li><b>${esc(st.title)}</b><span>${esc(st.detail)}</span></li>`).join("")}</ol></details>` : ""}
         ${s.demo_url ? `<div class="card2"><a href="${esc(s.demo_url)}" target="_blank" rel="noopener">Открыть демо отдельно</a></div>` : ""}
       </div>`;

@@ -2,7 +2,7 @@ import { clinic, sampleOrders } from "./data.js";
 import { workspace, action, primary, pill, heading, metric, empty, option, table, handle,
   csv, escape as e, date, timestamp, money, count, normalize } from "./ui.js";
 
-export function assistant(root) {
+export function assistant(root, _signal, { caseButton = "" } = {}) {
   const app = workspace(root, "ai-assistant", {
     name: "Клиника Улыбка", mark: "У", sections: { chat: "Чат", documents: "База знаний", bookings: "Запись" },
     initial: () => ({ messages: [], reservations: [], requests: [] })
@@ -34,7 +34,7 @@ export function assistant(root) {
     }
     if (screen === "bookings") {
       return `${heading("Запись на приём", "Учебное расписание клиники")}
-        ${message ? `<p class="product-callout" role="status">${e(message)}</p>` : ""}
+        ${message ? `<div class="product-callout"><p role="status">${e(message)}</p>${caseButton}</div>` : ""}
         ${available().length ? `<form class="product-section" data-form="book">
           <div class="product-columns"><label>Услуга<select name="service">${services.map((service) => option(service, service)).join("")}</select></label>
           <label>Свободное время<select name="slot">${available().map((slot) => option(slot, slot)).join("")}</select></label></div>
@@ -52,7 +52,8 @@ export function assistant(root) {
       <form class="product-composer" data-form="ask"><label>Ваш вопрос<input name="question" required maxlength="180"
         placeholder="Можно записаться в субботу?" enterkeyhint="send"></label>${primary("Отправить")}</form>
       <div class="product-actions">${["Сколько стоит чистка?", "Как вы работаете в субботу?", "Есть рассрочка?"].map((item) =>
-        action(item, "suggest", { value: item })).join("")}</div>`;
+        action(item, "suggest", { value: item })).join("")}</div>
+      ${state.messages.length ? caseButton : ""}`;
   });
 
   function showLatest() {
@@ -125,7 +126,7 @@ const posts = [
   ["Календарь клуба", "Тема следующей встречи", "Обсудим, как оценивать задачу и согласовывать сроки с командой."]
 ];
 
-export function bot(root) {
+export function bot(root, _signal, { caseButton = "" } = {}) {
   const app = workspace(root, "telegram-bot", {
     name: "Клуб Практика", mark: "П", sections: { shop: "Подписка", orders: "Мои заказы", channel: "Материалы" },
     initial: () => ({ orders: [], activeUntil: null })
@@ -135,7 +136,8 @@ export function bot(root) {
   const hasAccess = () => state.activeUntil && new Date(state.activeUntil).getTime() > Date.now();
   app.render((screen) => {
     if (screen === "channel") return `${heading("Материалы клуба", "Закрытая библиотека участников")}
-      ${hasAccess() ? `<p class="product-callout">Доступ активен до ${date(state.activeUntil)}.</p><div class="product-section product-list">${posts.map(([kind, title, text]) =>
+      ${hasAccess() ? `<div class="product-callout"><p>Доступ активен до ${date(state.activeUntil)}.</p>${caseButton}</div>
+        <div class="product-section product-list">${posts.map(([kind, title, text]) =>
         `<details><summary>${e(title)} <small>${e(kind)}</small></summary><p>${e(text)}</p></details>`).join("")}</div>`
         : `<div class="product-callout"><strong>Откройте доступ к библиотеке</strong><span>Для чтения нужен действующий тариф.</span>
           ${action("Выбрать тариф", "shop", { primary: true })}</div>`}`;
@@ -195,7 +197,7 @@ const packages = {
 };
 const extras = { design: ["Дизайн-проект", 38000], delivery: ["Доставка и подъём", 15000] };
 
-export function website(root) {
+export function website(root, _signal, { caseButton = "" } = {}) {
   const app = workspace(root, "website", {
     name: "Тихий дом", mark: "Т", sections: { home: "Студия", estimate: "Калькулятор", account: "Мои сметы" },
     initial: () => ({ estimates: [] })
@@ -226,7 +228,7 @@ export function website(root) {
     if (screen === "account") {
       const item = state.estimates.find(({ id }) => id === saved);
       return `${heading("Мои сметы", "Черновики хранятся в этом браузере", action("Новый расчёт", "estimate"))}
-        ${item ? `<p class="product-callout" role="status">Смета №${item.id} сохранена · ${money(item.sum)}.</p>` : ""}
+        ${item ? `<div class="product-callout"><p role="status">Смета №${item.id} сохранена · ${money(item.sum)}.</p>${caseButton}</div>` : ""}
         ${state.estimates.length ? `<section class="product-section product-list">${state.estimates.map((record) =>
           `<div class="product-row static"><span class="product-avatar">⌂</span><span><strong>${e(packages[record.parameters.package].name)}</strong>
           <small>№${record.id} · ${e(record.parameters.area)} м² · ${money(record.sum)}</small></span>${action("Открыть", "reopen", { value: record.id })}</div>`).join("")}</section>`
@@ -302,7 +304,7 @@ function parseCsv(source) {
   return { header, orders };
 }
 
-export function automation(root, signal) {
+export function automation(root, signal, { caseButton = "" } = {}) {
   const app = workspace(root, "other", {
     name: "Поток CSV", mark: "↳", sections: { input: "Источник", output: "Результат", history: "Запуски" },
     initial: () => ({ history: [] })
@@ -320,6 +322,7 @@ export function automation(root, signal) {
       return `${heading("Результат обработки", output.name, action("Скачать чистый CSV", "export", { primary: true, disabled: !output.cleaned.length }))}
         <div class="product-metrics">${metric("Строк на выходе", count(output.cleaned.length))}${metric("Дубликатов", count(output.duplicates))}
         ${metric("Пропусков заполнено", count(output.filled))}</div>
+        ${caseButton}
         <section class="product-section"><h4>Очищенные данные</h4>
           ${output.cleaned.length ? preview("Очищенные заказы", output.header, output.cleaned) : empty("После проверки не осталось строк для выгрузки.")}</section>
         ${output.rejected.length ? `<section class="product-section"><h4>Строки с ошибками · ${output.rejected.length}</h4>

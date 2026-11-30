@@ -9,6 +9,6 @@ const demos = new Map([
 
 export { clearDemo };
 
-export function mountDemo(id, root, signal) {
-  demos.get(id)?.(root, signal);
+export function mountDemo(id, root, signal, options) {
+  demos.get(id)?.(root, signal, options);
 }

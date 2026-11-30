@@ -176,6 +176,7 @@ p{margin:0}
 </section>
 <script type="module">
 import { clearDemo, mountDemo } from "./demos/index.js";
+import { renderCaseStudy, renderCaseStudyLink } from "./demos/case-study.js";
 
 (function () {
   const W = window.Telegram && window.Telegram.WebApp;
@@ -281,17 +282,54 @@ import { clearDemo, mountDemo } from "./demos/index.js";
     demoSession = new AbortController();
     const body = document.createElement("div");
     $("demoMount").replaceChildren(body);
-    mountDemo(current.id, body, demoSession.signal);
+    mountDemo(current.id, body, demoSession.signal, { caseButton: current.caseStudy ? renderCaseStudyLink() : "" });
     if (restoreFocus) $("demoReset").focus({ preventScroll: true });
   }
 
-  function openPanel(id, trigger) {
+  function bindCaseStudy(initialView) {
+    const pair = $("solutionPair");
+    const controls = $("solutionSwitch");
+    let activeView;
+    let resultLink;
+    function show(view, trigger) {
+      if (view === activeView) return;
+      activeView = view;
+      const isCase = view === "case";
+      if (isCase) resultLink = trigger?.closest("#solutionDemo") ? trigger : null;
+      $("panel").classList.toggle("showing-case", isCase);
+      $("solutionDemo").hidden = isCase;
+      $("solutionCase").hidden = !isCase;
+      controls.querySelectorAll("button").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.portfolioView === view));
+      });
+      if (!trigger) return;
+      if (!isCase && resultLink?.isConnected) {
+        resultLink.focus({ preventScroll: true });
+        resultLink.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      $(isCase ? "caseTitle" : "demoTitle").focus({ preventScroll: true });
+      $("pScroll").scrollTo({ top: 0 });
+    }
+    pair.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-portfolio-view]");
+      if (button) show(button.dataset.portfolioView, button);
+    });
+    show(initialView);
+  }
+
+  function openPanel(id, trigger, initialView = "demo") {
     const s = (data.solutions || []).find((item) => item.id === id);
     if (!s) return;
     current = s;
     panelTrigger = trigger || Array.from(document.querySelectorAll("[data-sol]")).find((card) => card.dataset.sol === id);
     const fits = (s.fit || "").split(/,\s*/).filter(Boolean);
     const demo = s.demo?.kind === "demo" ? s.demo : null;
+    const study = demo && s.caseStudy;
+    const demoMarkup = demo ? `<section id="solutionDemo" class="demo-card" aria-labelledby="demoTitle">
+      <div class="demo-heading"><h2 id="demoTitle" tabindex="-1">${esc(demo.title)}</h2>
+      <button type="button" class="demo-reset" id="demoReset">Сбросить демо</button></div>
+      <div id="demoMount"></div><p class="demo-note">${esc(demo.note)}</p></section>` : "";
     const panel = $("panel");
     panel.className = "panel p-" + s.id;
     $("pScroll").innerHTML = `
@@ -300,10 +338,12 @@ import { clearDemo, mountDemo } from "./demos/index.js";
         <p class="kicker">${esc(s.category || "")}</p><h1 id="pTitle">${esc(s.title)}</h1>
         <p class="lead">${esc(s.short)}</p></header>
       <div class="content">
-        ${demo ? `<section class="demo-card" aria-labelledby="demoTitle">
-          <div class="demo-heading"><h2 id="demoTitle">${esc(demo.title)}</h2>
-          <button type="button" class="demo-reset" id="demoReset">Сбросить демо</button></div>
-          <div id="demoMount"></div><p class="demo-note">${esc(demo.note)}</p></section>` : ""}
+        ${study ? `<div class="solution-pair" id="solutionPair">
+          <div class="solution-switch" id="solutionSwitch" role="group" aria-label="Демо и разбор">
+            <button type="button" data-portfolio-view="demo" aria-controls="solutionDemo">Попробовать демо</button>
+            <button type="button" data-portfolio-view="case" aria-controls="solutionCase">Посмотреть разбор</button>
+          </div>${demoMarkup}<div id="solutionCase" hidden>${renderCaseStudy(study)}</div>
+        </div>` : demoMarkup}
         ${s.pain && s.id !== "other" ? `<div class="card2"><h3>Какую задачу решает</h3><p>${esc(s.pain)}</p></div>` : ""}
         <div class="card2"><h3>${s.id === "other" ? "Что ещё делаю" : "Что умею в этом направлении"}</h3><ul class="checks">${s.includes.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></div>
         ${fits.length ? `<div class="card2"><h3>Где пригодится</h3><div class="fits">${fits.map((fit) => `<span>${esc(fit.charAt(0).toUpperCase() + fit.slice(1))}</span>`).join("")}</div></div>` : ""}
@@ -314,6 +354,7 @@ import { clearDemo, mountDemo } from "./demos/index.js";
     $("pClose").addEventListener("click", closePanel);
     $("pBack").addEventListener("click", closePanel);
     $("pTalk").addEventListener("click", talk);
+    if (study) bindCaseStudy(initialView);
     if (demo) {
       resetDemo();
       $("demoReset").addEventListener("click", () => {
@@ -403,8 +444,11 @@ import { clearDemo, mountDemo } from "./demos/index.js";
       try { await intro(); } finally { busy = false; }
       // t.me/<бот>/<app>?startapp=<id> — сразу открыть нужное решение
       // направление из ссылки: t.me/<бот>/<app>?startapp=<id>, t.me/<бот>?startapp=<id> или кнопка бота с #s/<id>
-      const start = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || (location.hash.match(/^#s\/([\w-]+)/) || [])[1];
-      if (start && d.solutions.some((s) => s.id === start)) openPanel(start);
+      const route = location.hash.match(/^#s\/([\w-]+)(\/case)?$/);
+      const start = tg?.initDataUnsafe?.start_param || route?.[1];
+      if (start && d.solutions.some((s) => s.id === start)) {
+        openPanel(start, null, route?.[1] === start && route[2] ? "case" : "demo");
+      }
     })
     .catch(() => { $("chat").innerHTML = '<li class="b">Не удалось загрузить портфолио. Закройте и откройте снова.</li>'; });
 })();

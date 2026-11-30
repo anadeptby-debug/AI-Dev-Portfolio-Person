@@ -16,7 +16,7 @@ const feeds = [
   { id: 1043, customer: "Роман Белик", email: "roman@example.com", title: "Книжный стеллаж", budget: 58000, source: "referral", stage: "working" }
 ];
 
-export function crm(root) {
+export function crm(root, _signal, { caseButton = "" } = {}) {
   const app = workspace(root, "crm-integration", {
     name: "Линия CRM", mark: "Л", sections: { pipeline: "Воронка", intake: "Форма сайта", activity: "События" },
     initial: () => ({
@@ -83,14 +83,16 @@ export function crm(root) {
         ${deal.notes.length ? `<ul class="product-notes">${deal.notes.map((note) => `<li>${e(note)}</li>`).join("")}</ul>` : empty("Здесь будут договорённости по сделке.")}
         <form data-form="note"><label>Новая заметка<textarea name="note" maxlength="240" required rows="2"></textarea></label>
         ${primary("Добавить заметку")}</form>
-      </div></div>`;
+      </div></div>
+      ${deal.id === sent && caseButton ? `<aside class="product-callout"><strong>Как устроена связка сайта и CRM</strong>
+        ${caseButton}</aside>` : ""}`;
   }
 
   function intake() {
     return `${heading("Заявка с сайта", "Предпросмотр формы клиента")}
       ${sent ? `<div class="product-callout"><strong>Заявка передана в «Линию CRM»</strong><span>Сделка №${sent} создана на этапе «Новая».</span>
         <div class="product-actions">${action("Открыть сделку", "deal", { value: sent, primary: true })}
-        ${action("Следующая заявка", "new")}</div></div>` : `<form class="product-section" data-form="intake">
+        ${action("Следующая заявка", "new")}${caseButton}</div></div>` : `<form class="product-section" data-form="intake">
         <div class="product-section-head"><h4>Запросить расчёт мебели</h4>${action("Заполнить пример", "fill")}</div>
         <div class="product-columns"><label>Имя клиента<input required name="customer" maxlength="65" autocomplete="off"></label>
         <label>Тестовая почта<input required name="email" maxlength="110" autocomplete="off" type="email"></label></div>
@@ -162,7 +164,7 @@ export function crm(root) {
   });
 }
 
-export function parser(root, signal) {
+export function parser(root, signal, { caseButton = "" } = {}) {
   const app = workspace(root, "marketplace-parser", {
     name: "Пульс цен", mark: "П", sections: { monitor: "Мониторинг", changes: "Изменения", history: "Запуски" },
     initial: () => ({ history: [], snapshot: "latest" })
@@ -186,7 +188,8 @@ export function parser(root, signal) {
   app.render((screen) => {
     if (screen === "history") return `${heading("История запусков", "Сбор цен из HTML учебного каталога")}
       ${state.history.length ? table("Запуски", ["Дата", "Снимок", "Товаров", "Статус"], state.history.map((row) =>
-        [date(row.time), action(titles[row.snapshot], "report", { value: row.snapshot }), row.size, pill("Завершён", "green")])) : empty("Запустите первую проверку на экране мониторинга.")}`;
+        [date(row.time), action(titles[row.snapshot], "report", { value: row.snapshot }), row.size, pill("Завершён", "green")])) + caseButton
+        : empty("Запустите первую проверку на экране мониторинга.")}`;
     if (!catalog) return `${heading("Мониторинг цен", "Учебный каталог товаров")}
       <div class="product-section" role="status">${failure ? 'Каталог временно недоступен. ' + action("Повторить", "load") : "Загружаем каталог…"}</div>`;
     const products = rows();
@@ -250,7 +253,7 @@ export function parser(root, signal) {
   load();
 }
 
-export function accounting(root) {
+export function accounting(root, _signal, { caseButton = "" } = {}) {
   const app = workspace(root, "ai-1c", {
     name: "Регистр", mark: "Р", sections: { ask: "Запросы", exports: "Отгрузки", stock: "Остатки" },
     initial: () => ({ queries: [], client: "Ромашка", month: "10" })
@@ -275,7 +278,8 @@ export function accounting(root) {
     } else {
       result = "<p>Для отчёта укажите одного клиента и один месяц. Доступны Ромашка и Вектор, с сентября по ноябрь. Для остатков спросите о кофемолке или чайнике.</p>";
     }
-    return `<section class="product-section"><h4>Результат запроса</h4><p class="product-quote">${e(query.text)}</p>${result}</section>`;
+    return `<section class="product-section"><h4>Результат запроса</h4><p class="product-quote">${e(query.text)}</p>
+      ${result}${query.kind === "unknown" ? "" : caseButton}</section>`;
   };
   app.render((screen) => {
     if (screen === "stock") return `${heading("Остатки товаров", "Учебный регистр · текущие количества")}

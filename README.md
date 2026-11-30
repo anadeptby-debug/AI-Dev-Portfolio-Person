@@ -27,11 +27,6 @@
 
 Описания направлений и подписи демо находятся в `portfolio.json`. Сценарии подключены по идентификаторам
 направлений в `demos/index.js`, учебные данные лежат в `demos/data.js` и `demos/catalog.html`.
-Изображение гостиной для сайта студии хранится в `demos/studio-interior.webp`. Оно создано с помощью ImageGen.
-
-Запрос для ImageGen
-
-> Photorealistic editorial photograph for a premium apartment renovation studio website. Wide 3:2 interior view of a calm renovated city apartment living room: warm oak parquet, cream plaster, olive sofa, linen curtains, built-in oak shelves, large daylight window. Warm muted earth tones, real lived-in architectural detail, no people, no text or logos.
 
 ## Перед публикацией
 

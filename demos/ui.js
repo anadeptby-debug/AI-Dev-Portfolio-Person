@@ -46,7 +46,13 @@ export function workspace(root, id, { name, sections, initial, guide }) {
       if (title) {
         title.tabIndex = -1;
         title.focus({ preventScroll: true });
-        title.scrollIntoView({ block: "nearest" });
+      }
+      // если шаги ушли за верх экрана — плавно вернуть их, без рывка
+      const nav = root.querySelector(".product-nav");
+      const scroller = root.closest(".panel-scroll");
+      if (nav && scroller && nav.getBoundingClientRect().top < scroller.getBoundingClientRect().top) {
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        scroller.scrollBy({ top: nav.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 12, behavior: reduce ? "auto" : "smooth" });
       }
     }
   };
@@ -89,19 +95,48 @@ export function handle(root, handlers) {
   });
 }
 
+// Выгрузка CSV. Внутри Telegram (особенно на iOS) ссылка на файл открывает системный просмотр, из которого
+// не выйти, поэтому файл показываем в окне приложения: таблица, «Скопировать» и — вне Telegram — «Скачать».
 export function csv(filename, rows) {
   const quote = (cell) => {
     let value = String(cell ?? "");
     if (typeof cell !== "number" && /^\s*[=+@-]/.test(value)) value = "'" + value;
     return '"' + value.replaceAll('"', '""') + '"';
   };
-  const file = new Blob(["\uFEFF", rows.map((row) => row.map(quote).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  const text = rows.map((row) => row.map(quote).join(";")).join("\r\n");
+  const inTelegram = Boolean(window.Telegram?.WebApp?.platform && window.Telegram.WebApp.platform !== "unknown");
+  const dialog = document.createElement("dialog");
+  dialog.className = "file-dialog";
+  dialog.setAttribute("aria-labelledby", "fileDialogTitle");
+  const [header, ...body] = rows;
+  dialog.innerHTML = `
+    <div class="file-head"><div><h3 id="fileDialogTitle">${escape(filename)}</h3>
+      <p>${count(body.length)} ${body.length % 10 === 1 && body.length % 100 !== 11 ? "строка" : body.length % 10 >= 2 && body.length % 10 <= 4 && (body.length % 100 < 10 || body.length % 100 >= 20) ? "строки" : "строк"}, разделитель «;» — откроется в Excel и Google Таблицах</p></div>
+      <button type="button" class="file-close" data-close aria-label="Закрыть">×</button></div>
+    ${table("Содержимое файла", header.map(String), body.slice(0, 50).map((row) => row.map((cell) => escape(cell))))}
+    <div class="file-actions">
+      <button type="button" class="product-button primary" data-copy>Скопировать</button>
+      ${inTelegram ? "" : '<button type="button" class="product-button" data-download>Скачать файл</button>'}
+      <button type="button" class="product-button" data-close>Закрыть</button>
+    </div>
+    <p class="file-note" role="status"></p>`;
+  document.body.append(dialog);
+  const close = () => { dialog.close(); dialog.remove(); };
+  dialog.addEventListener("click", async (event) => {
+    if (event.target === dialog || event.target.closest("[data-close]")) return close();
+    if (event.target.closest("[data-copy]")) {
+      const note = dialog.querySelector(".file-note");
+      try { await navigator.clipboard.writeText(text); note.textContent = "Скопировано. Вставьте в таблицу — колонки разделятся сами."; }
+      catch { note.textContent = "Не удалось скопировать. Выделите таблицу пальцем и скопируйте."; }
+    }
+    if (event.target.closest("[data-download]")) {
+      const url = URL.createObjectURL(new Blob(["\uFEFF", text], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url; link.download = filename;
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+  });
+  dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
+  dialog.showModal();
 }

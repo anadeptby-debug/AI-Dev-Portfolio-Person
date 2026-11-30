@@ -175,94 +175,121 @@ export function bot(root, _signal, { caseButton = "" } = {}) {
   });
 }
 
-const packages = {
-  light: { name: "Чистовая отделка", work: 6400, materials: 4100 },
-  standard: { name: "Капитальный ремонт", work: 9700, materials: 6500 },
-  turnkey: { name: "Под ключ", work: 13400, materials: 9300 }
-};
-const extras = { design: ["Дизайн-проект", 38000], delivery: ["Доставка и подъём", 15000] };
+// ---------- Сайт: интернет-магазин обжарки кофе ----------
+const coffee = [
+  { id: "eth", name: "Эфиопия Сидамо", taste: "ягоды, жасмин", roast: "light", price: 890, color: "#c98a5a" },
+  { id: "ken", name: "Кения АА", taste: "смородина, цитрус", roast: "light", price: 990, color: "#b5654a" },
+  { id: "col", name: "Колумбия Супремо", taste: "карамель, орех", roast: "medium", price: 790, color: "#8b5a3c" },
+  { id: "bra", name: "Бразилия Сантос", taste: "шоколад, орех", roast: "medium", price: 690, color: "#6b4430" },
+  { id: "dec", name: "Без кофеина", taste: "молочный шоколад", roast: "medium", price: 820, color: "#7a6a55" },
+  { id: "esp", name: "Эспрессо-смесь", taste: "какао, карамель", roast: "dark", price: 750, color: "#3d2a20" }
+];
+const roasts = { "": "Все", light: "Светлая", medium: "Средняя", dark: "Тёмная" };
+const delivery = { pickup: ["Самовывоз", 0], courier: ["Курьер", 300] };
+const FREE_FROM = 2000;
+const bag = (color) => `<svg class="shop-bag" viewBox="0 0 80 96" aria-hidden="true"><path d="M14 18h52l6 70a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="${color}"/>
+  <path d="M14 18l6-12h40l6 12" fill="${color}" opacity=".75"/><rect x="20" y="42" width="40" height="30" rx="5" fill="#fff" opacity=".92"/>
+  <path d="M30 57c4-8 16-8 20 0-4 8-16 8-20 0z" fill="${color}"/></svg>`;
 
-export function website(root, _signal, { caseButton = "" } = {}) {
+export function website(root) {
   const app = workspace(root, "website", {
-    name: "Сайт студии ремонта", sections: { home: "Сайт", estimate: "Расчёт", account: "Сметы" },
-    guide: (screen) => screen === "home" ? "<b>Шаг 1.</b> Так выглядит главная страница. Нажмите «Рассчитать смету»."
-      : screen === "estimate" ? "<b>Шаг 2.</b> Поменяйте площадь или вид ремонта — цена пересчитается сразу. Потом «Сохранить смету»."
-        : "<b>Шаг 3.</b> Сохранённые расчёты. В настоящем проекте заявка со сметой уходит менеджеру в CRM и Telegram.",
-    initial: () => ({ estimates: [] })
+    name: "Интернет-магазин", sections: { shop: "Каталог", cart: "Корзина", orders: "Заказ" },
+    guide: (screen) => screen === "shop"
+      ? (itemsCount() ? `В корзине ${itemsCount()} шт. Перейдите к шагу 2 «Корзина».` : "<b>Шаг 1.</b> Вы — покупатель. Добавьте пару пачек кофе в корзину.")
+      : screen === "cart" ? (itemsCount() ? "<b>Шаг 2.</b> Выберите доставку, нажмите «Заполнить пример» и «Оформить заказ»." : "Корзина пустая. Вернитесь в каталог.")
+        : (state.orders.length ? "<b>Шаг 3.</b> Заказ принят, а владелец магазина в ту же секунду получил его в Telegram." : "Здесь появится заказ после оформления."),
+    initial: () => ({ cart: {}, orders: [] })
   });
   const { state } = app;
-  let parameters = { area: "48", package: "standard", design: false, delivery: false };
-  let saved = null;
-  const imageUrl = new URL("./studio-interior.webp", import.meta.url).href;
-  const costs = () => {
-    const area = Number(parameters.area);
-    if (!Number.isFinite(area) || area < 10 || area > 300) return [];
-    const item = packages[parameters.package];
-    return [["Работы", Math.round(area * item.work)], ["Материалы", Math.round(area * item.materials)],
-      ...Object.entries(extras).filter(([key]) => parameters[key]).map(([, values]) => values)];
-  };
-  const total = (items) => items.reduce((sum, [, amount]) => sum + amount, 0);
-  function estimate() {
-    const items = costs();
-    return items.length ? `<h4>Предварительная смета</h4><dl class="product-facts">${items.map(([name, value]) =>
-      `<div><dt>${e(name)}</dt><dd>${money(value)}</dd></div>`).join("")}</dl><p class="studio-total">${money(total(items))}</p>`
-      : "<p>Введите площадь от 10 до 300 м², чтобы увидеть смету.</p>";
-  }
+  let filter = "", method = "pickup";
+  const itemsCount = () => Object.values(state.cart).reduce((a, b) => a + b, 0);
+  const subtotal = () => Object.entries(state.cart).reduce((sum, [id, qty]) => sum + coffee.find((c) => c.id === id).price * qty, 0);
+  const shipping = () => (method === "courier" && subtotal() < FREE_FROM ? delivery.courier[1] : 0);
+  const stepper = (id) => state.cart[id]
+    ? `<div class="shop-stepper">${action("−", "dec", { value: id })}<span aria-live="polite">${state.cart[id]}</span>${action("+", "inc", { value: id })}</div>`
+    : action("В корзину", "inc", { value: id, primary: true });
+
   app.render((screen) => {
-    if (screen === "home") return `<div class="studio-hero"><div><p>Студия ремонта квартир</p><h3>Дом, в котором хочется жить</h3>
-      ${action("Рассчитать смету", "estimate", { primary: true })}</div>
-      <img src="${e(imageUrl)}" width="1280" height="853" alt="Гостиная с дубовым паркетом, светлыми стенами и оливковым диваном"></div>`;
-    if (screen === "account") {
-      const item = state.estimates.find(({ id }) => id === saved);
-      return `${heading("Мои сметы", "", action("Новый расчёт", "estimate"))}
-        ${item ? `<div class="product-callout"><p role="status">Смета №${item.id} сохранена: ${money(item.sum)}.</p></div>` : ""}
-        ${state.estimates.length ? `<section class="product-section product-list">${state.estimates.map((record) =>
-          `<div class="product-row static"><span class="product-avatar">⌂</span><span><strong>${e(packages[record.parameters.package].name)}</strong>
-          <small>№${record.id} · ${e(record.parameters.area)} м² · ${money(record.sum)}</small></span>${action("Открыть", "reopen", { value: record.id })}</div>`).join("")}</section>`
-          : empty("Сохраните первый расчёт, чтобы вернуться к нему позже.")}`;
+    if (screen === "cart") {
+      const lines = Object.entries(state.cart);
+      if (!lines.length) return `${heading("Корзина")}${empty("Пока пусто.")}${action("В каталог", "shop", { primary: true })}`;
+      const left = FREE_FROM - subtotal();
+      return `${heading("Корзина")}
+        <div class="product-section product-list">${lines.map(([id, qty]) => {
+          const c = coffee.find((item) => item.id === id);
+          return `<div class="product-row static shop-line">${bag(c.color)}<span><strong>${e(c.name)}</strong><small>${money(c.price)} × ${qty}</small></span>
+            ${stepper(id)}</div>`; }).join("")}</div>
+        <section class="product-section"><h4>Доставка</h4>
+          ${Object.entries(delivery).map(([id, [name, price]]) => `<label class="product-inline shop-radio"><input type="radio" name="method" value="${id}"${method === id ? " checked" : ""}>
+            ${e(name)}<small>${id === "courier" ? (left > 0 ? `${money(price)}, бесплатно от ${money(FREE_FROM)}` : "бесплатно") : "сегодня после 12:00"}</small></label>`).join("")}
+          ${method === "courier" && left > 0 ? `<p class="product-muted">До бесплатной доставки ${money(left)}</p>` : ""}
+        </section>
+        <form class="product-section" data-form="checkout"><div class="product-section-head"><h4>Получатель</h4>${action("Заполнить пример", "fill")}</div>
+          <label>Имя<input name="name" required maxlength="60" autocomplete="off"></label>
+          <label>Телефон<input name="phone" required maxlength="20" inputmode="tel" autocomplete="off"></label>
+          <dl class="product-facts"><div><dt>Товары</dt><dd>${money(subtotal())}</dd></div><div><dt>Доставка</dt><dd>${shipping() ? money(shipping()) : "0 ₽"}</dd></div>
+          <div class="shop-total"><dt>Итого</dt><dd>${money(subtotal() + shipping())}</dd></div></dl>
+          ${primary("Оформить заказ")}</form>`;
     }
-    return `${heading("Калькулятор ремонта")}
-      <form class="product-columns studio-calculator">
-        <section class="product-section"><h4>Параметры квартиры</h4>
-          <label>Площадь, м²<input name="area" type="number" inputmode="decimal" min="10" max="300" step="0.1" required value="${e(parameters.area)}"></label>
-          <label>Вид ремонта<select name="package">${Object.entries(packages).map(([id, item]) => option(id, item.name, parameters.package)).join("")}</select></label>
-          ${Object.entries(extras).map(([id, [name, price]]) => `<label class="product-inline"><input type="checkbox" name="${id}"
-            ${parameters[id] ? "checked" : ""}>${e(name)} · ${money(price)}</label>`).join("")}</section>
-        <section class="product-section studio-output"><div data-quote aria-live="polite">${estimate()}</div>${primary("Сохранить смету")}</section>
-      </form>`;
+    if (screen === "orders") {
+      const last = state.orders[0];
+      if (!last) return `${heading("Заказ")}${empty("Заказов пока нет.")}${action("В каталог", "shop", { primary: true })}`;
+      return `${heading(`Заказ №${last.id} принят`)}
+        <div class="product-callout"><strong>Спасибо, ${e(last.name)}!</strong><span>Мы позвоним в течение 15 минут, чтобы подтвердить заказ.</span></div>
+        <section class="product-section"><h4>Что получил владелец в Telegram</h4>
+          <div class="tg-preview"><div class="tg-bubble"><b>🛒 Новый заказ №${last.id}</b>
+            ${last.lines.map((l) => `${e(l.name)} × ${l.qty} — ${money(l.price * l.qty)}`).join("<br>")}<br>
+            Доставка: ${e(delivery[last.method][0].toLowerCase())}${last.shipping ? `, ${money(last.shipping)}` : ""}<br>
+            <b>Итого: ${money(last.total)}</b><br>${e(last.name)}, ${e(last.phone)}
+            <div class="tg-buttons"><span>Подтвердить</span><span>Позвонить</span></div></div></div></section>
+        ${state.orders.length > 1 ? `<section class="product-section"><h4>Все заказы</h4><div class="product-list">${state.orders.map((o) =>
+          `<div class="product-row static"><span class="product-avatar">№</span><span><strong>№${o.id} · ${money(o.total)}</strong><small>${e(o.name)} · ${date(o.at)}</small></span>${pill("Новый", "blue")}</div>`).join("")}</div></section>` : ""}
+        ${action("Купить ещё", "shop")}`;
+    }
+    const list = coffee.filter((c) => !filter || c.roast === filter);
+    return `${heading("Свежая обжарка", "", itemsCount() ? action(`Корзина · ${money(subtotal())}`, "cart", { primary: true }) : "")}
+      <div class="shop-filters" role="group" aria-label="Обжарка">${Object.entries(roasts).map(([id, name]) =>
+        `<button type="button" class="shop-chip" data-action="filter" data-value="${id}" aria-pressed="${filter === id}">${e(name)}</button>`).join("")}</div>
+      <div class="shop-grid">${list.map((c) => `<article class="shop-card">${bag(c.color)}
+        <h4>${e(c.name)}</h4><p>${e(c.taste)}</p><div class="shop-buy"><strong>${money(c.price)}</strong><small>250 г</small></div>${stepper(c.id)}</article>`).join("")}</div>`;
   });
+  const keepFocus = (selector) => root.querySelector(selector)?.focus({ preventScroll: true });
   handle(root, {
-    estimate() { saved = null; app.view("estimate", true); },
-    reopen(value) {
-      saved = Number(value);
-      parameters = { ...state.estimates.find(({ id }) => id === saved).parameters };
-      app.view("estimate", true);
-    }
+    filter(value) { filter = value; app.view(); keepFocus(`[data-action="filter"][data-value="${value}"]`); },
+    inc(id) { state.cart[id] = (state.cart[id] || 0) + 1; app.save(); app.view(); keepFocus(`[data-action="inc"][data-value="${id}"]`); },
+    dec(id) { state.cart[id] = (state.cart[id] || 0) - 1; if (state.cart[id] <= 0) delete state.cart[id]; app.save(); app.view();
+      keepFocus(`[data-value="${id}"]`); },
+    cart() { app.view("cart", true); },
+    shop() { app.view("shop", true); },
+    fill() { const f = root.querySelector('form[data-form="checkout"]'); f.elements.name.value = "Анна"; f.elements.phone.value = "+7 900 000-00-00"; }
   });
-  root.addEventListener("input", (event) => {
-    const { name, value, type, checked } = event.target;
-    if (!Object.hasOwn(parameters, name)) return;
-    parameters[name] = type === "checkbox" ? checked : value;
-    root.querySelector("[data-quote]").innerHTML = estimate();
+  root.addEventListener("change", (event) => {
+    if (event.target.name === "method") {
+      const form = root.querySelector('form[data-form="checkout"]');
+      const draft = form ? { name: form.elements.name.value, phone: form.elements.phone.value } : null;
+      method = event.target.value; app.view();
+      const again = root.querySelector('form[data-form="checkout"]');
+      if (draft && again) { again.elements.name.value = draft.name; again.elements.phone.value = draft.phone; }
+      keepFocus(`input[name="method"][value="${method}"]`);
+    }
   });
   root.addEventListener("submit", (event) => {
     event.preventDefault();
-    const items = costs();
-    if (!items.length) return;
-    const existing = state.estimates.find(({ id }) => id === saved);
-    if (existing) Object.assign(existing, { parameters: { ...parameters }, sum: total(items) });
-    else {
-      saved = (state.estimates[0]?.id ?? 100) + 1;
-      state.estimates.unshift({ id: saved, parameters: { ...parameters }, sum: total(items) });
-    }
-    app.save(); app.view("account", true);
+    const form = event.target;
+    for (const field of form.querySelectorAll("input")) { field.value = field.value.trim(); if (!field.reportValidity()) return; }
+    const lines = Object.entries(state.cart).map(([id, qty]) => { const c = coffee.find((x) => x.id === id); return { name: c.name, price: c.price, qty }; });
+    if (!lines.length) return;
+    state.orders.unshift({ id: (state.orders[0]?.id ?? 1023) + 1, lines, method, shipping: shipping(), total: subtotal() + shipping(),
+      name: form.elements.name.value, phone: form.elements.phone.value, at: timestamp() });
+    state.cart = {};
+    app.save(); app.view("orders", true);
   });
 }
 
-function parseCsv(source) {
-  const text = source.replace(/^\uFEFF/, "");
-  const firstLine = text.split(/\r?\n/, 1)[0];
-  const delimiter = firstLine.includes(";") ? ";" : ",";
+// ---------- И многое другое: отчёт из таблицы продаж ----------
+function parseTable(source) {
+  const text = source.replace(/^﻿/, "");
+  const delimiter = text.split(/\r?\n/, 1)[0].includes(";") ? ";" : ",";
   const rows = [];
   let row = [], cell = "", quoted = false;
   for (let index = 0; index < text.length; index++) {
@@ -283,70 +310,126 @@ function parseCsv(source) {
   if (quoted) throw new Error("В файле есть незакрытые кавычки.");
   row.push(cell.trim());
   if (row.some(Boolean)) rows.push(row);
-  const [header, ...orders] = rows;
-  if (!header || header.map(normalize).join("|") !== "номер заказа|товар|количество" || !orders.length) {
-    throw new Error("Нужны колонки «Номер заказа», «Товар», «Количество» и хотя бы одна строка заказа.");
+  const [header, ...data] = rows;
+  if (!header || header.map(normalize).join("|") !== "дата|заказ|товар|количество|цена" || !data.length) {
+    throw new Error("Нужны колонки «Дата», «Заказ», «Товар», «Количество», «Цена» и хотя бы одна строка.");
   }
-  if (orders.length > 300) throw new Error("В демо можно обработать до 300 заказов за запуск.");
-  return { header, orders };
+  if (data.length > 2000) throw new Error("В демо — до 2000 строк.");
+  return data;
 }
 
-export function automation(root, signal, { caseButton = "" } = {}) {
+const salesProducts = [["Кофемолка", 3490], ["Френч-пресс", 1890], ["Фильтры, 100 шт.", 390], ["Чайник с носиком", 2990], ["Весы", 1590]];
+function sampleSales() {
+  let seed = 7;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const rows = [];
+  let order = 5100;
+  for (let day = 0; day < 14; day++) {
+    const d = new Date(Date.UTC(2026, 10, 10 + day));
+    const label = `${String(d.getUTCDate()).padStart(2, "0")}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.2026`;
+    const orders = 3 + Math.floor(rand() * (d.getUTCDay() % 6 === 0 ? 7 : 5));
+    for (let k = 0; k < orders; k++) {
+      const [name, price] = salesProducts[Math.floor(rand() * salesProducts.length)];
+      rows.push([label, String(order++), name, String(1 + Math.floor(rand() * 3)), String(price)]);
+    }
+  }
+  rows.splice(6, 0, [...rows[5]]);          // повтор строки
+  rows.splice(20, 0, [...rows[19]]);        // ещё один повтор
+  rows[12][3] = "";                          // пустое количество
+  return rows;
+}
+
+export function automation(root, signal) {
   const app = workspace(root, "other", {
-    name: "Очистка таблицы", sections: { input: "Файл", output: "Результат", history: "История" },
+    name: "Отчёт по продажам", sections: { input: "Таблица", report: "Отчёт", send: "Рассылка" },
     guide: (screen) => screen === "input"
-      ? "<b>Шаг 1.</b> Пример файла уже загружен: в нём повторы и пустые ячейки. Нажмите «Очистить файл»."
-      : screen === "output" ? (output ? "<b>Шаг 2.</b> Повторы убраны, пустые ячейки заполнены. Скачайте чистый файл." : "Сначала очистите файл на шаге 1.")
-        : "Каждый запуск сохраняется: имя файла, дата и число строк.",
+      ? "<b>Шаг 1.</b> Это выгрузка продаж за две недели, как из кассы или маркетплейса. Нажмите «Построить отчёт»."
+      : screen === "report" ? (report ? "<b>Шаг 2.</b> Скрипт сам почистил таблицу и посчитал главное. Дальше — шаг 3 «Рассылка»." : "Сначала постройте отчёт на шаге 1.")
+        : (report ? "<b>Шаг 3.</b> Такой отчёт каждое утро приходит руководителю в Telegram — без ручной работы." : "Сначала постройте отчёт на шаге 1."),
     initial: () => ({ history: [] })
   });
-  const { state } = app;
-  const sample = { name: "orders-demo.csv", ...parseCsv(sampleOrders) };
-  let source = sample, output = null, failure = "", loadId = 0;
-  const preview = (label, headers, rows) => table(label, headers, rows.slice(0, 10).map((row) => row.map(e)));
-  app.render((screen) => {
-    if (screen === "history") return `${heading("История обработки")}
-      ${state.history.length ? table("Запуски", ["Файл", "Строк на выходе", "Дата"], state.history.map((row) =>
-        [e(row.name), row.size, date(row.at)])) : empty("История появится после первого запуска.")}`;
-    if (screen === "output") {
-      if (!output) return `${heading("Результат обработки")}${empty("Выберите файл на экране «Источник» и запустите обработку.")}`;
-      return `${heading("Результат обработки", "", action("Скачать чистый CSV", "export", { primary: true, disabled: !output.cleaned.length }))}
-        <div class="product-metrics">${metric("Строк", count(output.cleaned.length))}${metric("Повторов убрано", count(output.duplicates))}
-        ${metric("Пустых заполнено", count(output.filled))}</div>
-        <section class="product-section"><h4>Очищенные данные</h4>
-          ${output.cleaned.length ? preview("Очищенные заказы", output.header, output.cleaned) : empty("После проверки не осталось строк для выгрузки.")}</section>
-        ${output.rejected.length ? `<section class="product-section"><h4>Строки с ошибками · ${output.rejected.length}</h4>
-          ${preview("Ошибки", ["Строка", "Причина"], output.rejected)}</section>` : ""}`;
+  const sample = { name: "продажи-ноябрь.csv", rows: sampleSales() };
+  let source = sample, report = null, failure = "", loadId = 0;
+
+  function build() {
+    const seen = new Set();
+    let duplicates = 0, fixed = 0, rejected = 0;
+    const clean = [];
+    for (const [dateText, order, product, qtyText, priceText] of source.rows) {
+      const key = [dateText, order, product, qtyText, priceText].join("|");
+      if (seen.has(key)) { duplicates++; continue; }
+      seen.add(key);
+      const price = Number(String(priceText).replace(/\s/g, "").replace(",", "."));
+      let qty = Number(qtyText);
+      if (!qtyText) { qty = 1; fixed++; }
+      if (!dateText || !product || !Number.isFinite(price) || price <= 0 || !Number.isFinite(qty) || qty <= 0) { rejected++; continue; }
+      clean.push({ date: dateText, order, product, qty, sum: qty * price });
     }
-    return `${heading("Очистка заказов", "", action("Очистить файл", "run", { primary: true }))}
-      <section class="product-section"><h4>${e(source.name)}, ${count(source.orders.length)} строк</h4>
-        ${preview("Входные заказы", source.header, source.orders)}
-        <p class="product-muted">Повторы по номеру заказа удаляются, пустое количество становится 1.</p></section>
+    const byDay = new Map(), byProduct = new Map(), orders = new Set();
+    for (const row of clean) {
+      byDay.set(row.date, (byDay.get(row.date) || 0) + row.sum);
+      byProduct.set(row.product, (byProduct.get(row.product) || 0) + row.sum);
+      orders.add(row.order);
+    }
+    const revenue = clean.reduce((a, r) => a + r.sum, 0);
+    const days = [...byDay.entries()];
+    const best = days.reduce((a, b) => (b[1] > a[1] ? b : a), days[0] || ["—", 0]);
+    report = { revenue, orders: orders.size, average: orders.size ? Math.round(revenue / orders.size) : 0, days, best,
+      top: [...byProduct.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5), duplicates, fixed, rejected,
+      period: days.length ? `${days[0][0].slice(0, 5)}–${days.at(-1)[0].slice(0, 5)}` : "" };
+    app.state.history.unshift({ name: source.name, size: clean.length, at: timestamp() });
+    app.state.history = app.state.history.slice(0, 20);
+    app.save();
+  }
+
+  const chart = () => {
+    const max = Math.max(...report.days.map((d) => d[1]), 1);
+    const w = 100 / report.days.length;
+    return `<svg class="report-chart" viewBox="0 0 100 52" preserveAspectRatio="none" role="img" aria-label="Выручка по дням">
+      ${report.days.map(([day, sum], i) => { const h = Math.max(1.5, (sum / max) * 44);
+        return `<rect x="${(i * w + w * 0.18).toFixed(2)}" y="${(46 - h).toFixed(2)}" width="${(w * 0.64).toFixed(2)}" height="${h.toFixed(2)}" rx="1"
+          class="${day === report.best[0] ? "best" : ""}"><title>${e(day)}: ${money(sum)}</title></rect>`; }).join("")}</svg>
+      <div class="report-axis"><span>${e(report.days[0]?.[0].slice(0, 5) || "")}</span><span>${e(report.days.at(-1)?.[0].slice(0, 5) || "")}</span></div>`;
+  };
+
+  app.render((screen) => {
+    if (screen === "report") {
+      if (!report) return `${heading("Отчёт")}${empty("Отчёта пока нет.")}${action("К таблице", "input", { primary: true })}`;
+      const topMax = report.top[0]?.[1] || 1;
+      return `${heading(`Продажи ${report.period}`)}
+        <div class="product-metrics">${metric("Выручка", money(report.revenue))}${metric("Заказов", count(report.orders))}${metric("Средний чек", money(report.average))}</div>
+        <section class="product-section"><div class="product-section-head"><h4>Выручка по дням</h4><small class="product-muted">лучший день — ${e(report.best[0].slice(0, 5))}</small></div>${chart()}</section>
+        <section class="product-section"><h4>Что покупают</h4><div class="report-top">${report.top.map(([name, sum]) =>
+          `<div><span>${e(name)}</span><strong>${money(sum)}</strong><i style="--w:${((sum / topMax) * 100).toFixed(1)}%"></i></div>`).join("")}</div></section>
+        <p class="product-muted">Перед подсчётом скрипт убрал повторов: ${report.duplicates}, заполнил пустых ячеек: ${report.fixed}${report.rejected ? `, отбросил строк с ошибками: ${report.rejected}` : ""}.</p>
+        ${action("Дальше: рассылка", "send", { primary: true })}`;
+    }
+    if (screen === "send") {
+      if (!report) return `${heading("Рассылка")}${empty("Сначала постройте отчёт.")}${action("К таблице", "input", { primary: true })}`;
+      return `${heading("Утренний отчёт в Telegram", "", action("Скачать сводку", "export"))}
+        <div class="tg-preview"><div class="tg-bubble"><b>📊 Продажи ${e(report.period)}</b>
+          Выручка: <b>${money(report.revenue)}</b><br>Заказов: ${count(report.orders)}, средний чек ${money(report.average)}<br>
+          Лучший день: ${e(report.best[0].slice(0, 5))} — ${money(report.best[1])}<br>Хит: ${e(report.top[0]?.[0] || "—")}<br>
+          <small>Каждый день в 9:00</small></div></div>
+        <p class="product-muted">В настоящем проекте таблица берётся сама: из кассы, 1С, маркетплейса или Google Таблицы.</p>`;
+    }
+    return `${heading("Выгрузка продаж", "", action("Построить отчёт", "run", { primary: true }))}
+      <section class="product-section"><h4>${e(source.name)}, ${count(source.rows.length)} строк</h4>
+        ${table("Продажи", ["Дата", "Заказ", "Товар", "Кол-во", "Цена"], source.rows.slice(0, 4).map((r) => r.map(e)))}
+        <p class="product-muted">Показаны первые 4 строки. В таблице есть повторы и пустые ячейки — как в жизни.</p></section>
       <div class="product-actions"><label class="product-file">Загрузить свой CSV<input type="file" name="source-file" accept=".csv,.txt,text/csv,text/plain"></label>
       ${source === sample ? "" : action("Вернуть пример", "sample")}</div>
-      ${failure ? `<p class="product-error" role="alert">${e(failure)}</p>` : ""}`;
+      ${failure ? `<p class="product-error" role="alert">${e(failure)}</p>` : '<p class="product-muted">Колонки: Дата; Заказ; Товар; Количество; Цена.</p>'}`;
   });
   handle(root, {
-    sample() { loadId++; source = sample; failure = ""; output = null; app.view("input", true); },
-    run() {
-      const seen = new Set();
-      const report = { cleaned: [], rejected: [], duplicates: 0, filled: 0 };
-      source.orders.forEach(([order, product, quantity, ...rest], index) => {
-        if (!order || !product || quantity === undefined || rest.length || (quantity && (!/^\d+$/.test(quantity) || Number(quantity) < 1 || Number(quantity) > 1000000))) {
-          report.rejected.push([index + 2, "Проверьте номер, товар и количество"]);
-          return;
-        }
-        if (seen.has(order)) { report.duplicates++; return; }
-        seen.add(order);
-        if (!quantity) report.filled++;
-        report.cleaned.push([order, product, Number(quantity || 1)]);
-      });
-      output = { ...report, name: source.name, header: source.header };
-      state.history.unshift({ name: source.name, size: report.cleaned.length, at: timestamp() });
-      state.history = state.history.slice(0, 20);
-      app.save(); app.view("output", true);
-    },
-    export() { if (output?.cleaned.length) csv("orders-clean.csv", [output.header, ...output.cleaned]); }
+    run() { build(); app.view("report", true); },
+    input() { app.view("input", true); },
+    send() { app.view("send", true); },
+    sample() { loadId++; source = sample; failure = ""; report = null; app.view("input", true); },
+    export() {
+      csv("svodka-prodazh.csv", [["Показатель", "Значение"], ["Период", report.period], ["Выручка", report.revenue], ["Заказов", report.orders],
+        ["Средний чек", report.average], ...report.top.map(([name, sum]) => [`Товар: ${name}`, sum])]);
+    }
   });
   root.addEventListener("change", async (event) => {
     if (event.target.name !== "source-file") return;
@@ -354,12 +437,10 @@ export function automation(root, signal, { caseButton = "" } = {}) {
     if (!file) return;
     const id = ++loadId;
     try {
-      if (file.size > 100000) throw new Error("Файл больше 100 КБ.");
-      const result = parseCsv(await file.text());
+      if (file.size > 300000) throw new Error("Файл больше 300 КБ.");
+      const rows = parseTable(await file.text());
       if (signal.aborted || id !== loadId) return;
-      source = { name: file.name, ...result };
-      output = null;
-      failure = "";
+      source = { name: file.name, rows }; report = null; failure = "";
     } catch (error) {
       if (id !== loadId) return;
       failure = error.message;

@@ -4,6 +4,8 @@
 // Переменные (wrangler.toml → [vars]): APP_URL, OWNER_USERNAME, OWNER_NAME
 // Секреты (wrangler secret put): BOT_TOKEN, WEBHOOK_SECRET, OWNER_CHAT_ID (необязательно)
 
+import { handleCrmDemo } from "./crm-demo.js";
+
 const api = (env, method, body) =>
   fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
     method: "POST",
@@ -65,6 +67,7 @@ export async function handleUpdate(update, env) {
 
 export default {
   async fetch(request, env) {
+    if (new URL(request.url).pathname === "/api/demo/crm") return handleCrmDemo(request, env);
     if (request.method !== "POST") return new Response("ok");
     // Принимаем только запросы от Telegram: секрет задаётся в setWebhook
     if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) {

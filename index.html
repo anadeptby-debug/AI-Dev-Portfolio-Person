@@ -288,12 +288,22 @@ import { clearDemo, mountDemo } from "./demos/index.js";
   // ---------- панель решения ----------
   const background = [$("top"), $("chat"), $("replies").parentElement];
 
+  function liveCrmConfig(solution) {
+    if (solution.id !== "crm-integration" || !tg?.initData || !solution.demo?.liveApiUrl) return null;
+    try {
+      const url = new URL(solution.demo.liveApiUrl);
+      return url.protocol === "https:" ? { url: url.href, initData: tg.initData } : null;
+    } catch {
+      return null;
+    }
+  }
+
   function resetDemo(restoreFocus = false) {
     demoSession?.abort();
     demoSession = new AbortController();
     const body = document.createElement("div");
     $("demoMount").replaceChildren(body);
-    mountDemo(current.id, body, demoSession.signal, { caseButton: "" });
+    mountDemo(current.id, body, demoSession.signal, { caseButton: "", crmLive: liveCrmConfig(current) });
     if (restoreFocus) $("demoReset").focus({ preventScroll: true });
   }
 
@@ -304,6 +314,7 @@ import { clearDemo, mountDemo } from "./demos/index.js";
     panelTrigger = trigger || Array.from(document.querySelectorAll("[data-sol]")).find((card) => card.dataset.sol === id);
     const fits = (s.fit || "").split(/,\s*/).filter(Boolean);
     const demo = s.demo?.kind === "demo" ? s.demo : null;
+    const crmLive = liveCrmConfig(s);
     const steps = s.caseStudy?.steps || [];
     const panel = $("panel");
     panel.className = "panel p-" + s.id;
@@ -316,7 +327,9 @@ import { clearDemo, mountDemo } from "./demos/index.js";
         ${demo ? `<section class="demo-card" aria-labelledby="demoTitle">
           <div class="demo-heading"><h2 id="demoTitle" tabindex="-1"><span class="demo-badge">Демо</span>${esc(demo.title.replace(/^Демо\s*·\s*/, ""))}</h2>
           <button type="button" class="demo-reset" id="demoReset">Сбросить</button></div>
-          <div id="demoMount"></div><p class="demo-note">${esc(demo.note)}</p></section>` : ""}
+          <div id="demoMount"></div><p class="demo-note">${esc(crmLive
+            ? "Учебная заявка отправляется в тестовый портал Битрикс24. Повтор за тот же день возвращает ту же сделку."
+            : demo.note)}</p></section>` : ""}
         <div class="card2"><h3>${s.id === "other" ? "Что ещё делаю" : "Что сделаю для вас"}</h3>
           <ul class="checks">${s.includes.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>
           ${fits.length ? `<p class="meta-line"><b>Подходит:</b> ${esc(fits.join(", "))}</p>` : ""}

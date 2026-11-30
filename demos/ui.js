@@ -8,23 +8,22 @@ export const normalize = (value) => value.toLowerCase().replaceAll("ё", "е").t
 export const date = (value) => new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium" }).format(new Date(value));
 export const timestamp = () => new Date().toISOString();
 
-const storageKey = (id) => "portfolio-demo-v2:" + id;
+const storageKey = (id) => "portfolio-demo-v3:" + id;
 export function clearDemo(id) {
   try { localStorage.removeItem(storageKey(id)); } catch {}
 }
 
-export function workspace(root, id, { name, mark, sections, initial }) {
+export function workspace(root, id, { name, sections, initial, guide }) {
   root.className = `product product-${id}`;
   root.innerHTML = `
-    <header class="product-nav">
-      <div class="product-brand"><span aria-hidden="true">${escape(mark)}</span><strong>${escape(name)}</strong></div>
-      <nav aria-label="Разделы ${escape(name)}">
-        ${Object.entries(sections).map(([key, value]) =>
-          `<button type="button" data-screen="${key}">${escape(value)}</button>`).join("")}
-      </nav>
-    </header>
+    <nav class="product-nav" aria-label="Шаги демо «${escape(name)}»">
+      ${Object.entries(sections).map(([key, value], index) =>
+        `<button type="button" data-screen="${key}"><span class="product-step" aria-hidden="true">${index + 1}</span>${escape(value)}</button>`).join("")}
+    </nav>
+    <p class="product-guide" aria-live="polite"></p>
     <div class="product-content" role="region" aria-label="${escape(name)}"></div>`;
   const content = root.querySelector(".product-content");
+  const guideEl = root.querySelector(".product-guide");
   let state = initial();
   try {
     const stored = localStorage.getItem(storageKey(id));
@@ -39,6 +38,9 @@ export function workspace(root, id, { name, mark, sections, initial }) {
       else button.removeAttribute("aria-current");
     });
     content.innerHTML = renderer(screen);
+    const hint = guide?.(screen) || "";
+    guideEl.innerHTML = hint;
+    guideEl.hidden = !hint;
     if (focus) {
       const title = content.querySelector("h3");
       if (title) {
@@ -65,8 +67,9 @@ export const action = (label, id, { value, primary = false, disabled = false } =
     ${value === undefined ? "" : `data-value="${escape(value)}"`}${disabled ? " disabled" : ""}>${escape(label)}</button>`;
 export const primary = (label) => `<button class="product-button primary" type="submit">${escape(label)}</button>`;
 export const pill = (text, tone = "") => `<span class="product-pill ${tone}">${escape(text)}</span>`;
-export const heading = (title, description = "", extra = "") =>
-  `<div class="product-heading"><div><h3>${escape(title)}</h3>${description ? `<p>${escape(description)}</p>` : ""}</div>${extra}</div>`;
+// Заголовок экрана нужен для фокуса и экранных дикторов; видимую роль играют шаги и подсказка
+export const heading = (title, _description = "", extra = "") =>
+  `<div class="product-heading"><h3 class="product-sr">${escape(title)}</h3>${extra}</div>`;
 export const metric = (name, value, note = "") =>
   `<div class="product-metric"><span>${escape(name)}</span><strong>${escape(value)}</strong>${note ? `<small>${escape(note)}</small>` : ""}</div>`;
 export const empty = (text) => `<p class="product-empty">${escape(text)}</p>`;
@@ -74,9 +77,9 @@ export const option = (value, label, selected) =>
   `<option value="${escape(value)}"${value === selected ? " selected" : ""}>${escape(label)}</option>`;
 
 export function table(label, headers, rows) {
-  return `<div class="product-table"><table aria-label="${escape(label)}">
+  return `<div class="product-table${headers.length > 3 ? " product-table-wide" : ""}"><table aria-label="${escape(label)}">
     <thead><tr>${headers.map((header) => `<th scope="col">${escape(header)}</th>`).join("")}</tr></thead>
-    <tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody>
+    <tbody>${rows.map((row) => `<tr>${row.map((cell, index) => `<td data-label="${escape(headers[index])}">${cell}</td>`).join("")}</tr>`).join("")}</tbody>
   </table></div>`;
 }
 

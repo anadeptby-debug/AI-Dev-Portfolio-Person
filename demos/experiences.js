@@ -4,7 +4,13 @@ import { workspace, action, primary, pill, heading, metric, empty, option, table
 
 export function assistant(root, _signal, { caseButton = "" } = {}) {
   const app = workspace(root, "ai-assistant", {
-    name: "Клиника Улыбка", mark: "У", sections: { chat: "Чат", documents: "База знаний", bookings: "Запись" },
+    name: "ИИ-ассистент клиники", sections: { chat: "Чат", documents: "Документы", bookings: "Запись" },
+    guide: (screen) => screen === "chat"
+      ? (state.messages.length
+        ? "Теперь спросите «Есть рассрочка?» — этого нет в документах, и ассистент честно предложит позвать администратора."
+        : "<b>Шаг 1.</b> Нажмите любой вопрос. Ассистент отвечает только по документам клиники и показывает источник.")
+      : screen === "documents" ? "<b>Шаг 2.</b> Документы, по которым отвечает ассистент. Клиника обновляет их сама, без программиста."
+        : "<b>Шаг 3.</b> Запись на приём: выберите услугу и свободное время.",
     initial: () => ({ messages: [], reservations: [], requests: [] })
   });
   const { state } = app;
@@ -28,13 +34,13 @@ export function assistant(root, _signal, { caseButton = "" } = {}) {
 
   app.render((screen) => {
     if (screen === "documents") {
-      return `${heading("База знаний", "Фрагменты, которые использует ассистент")}
+      return `${heading("База знаний")}
         <div class="product-section product-list">${clinic.map((document, id) => `<details${selectedDoc === id ? " open" : ""}>
           <summary>${e(document.title)}</summary><p>${e(document.text)}</p></details>`).join("")}</div>`;
     }
     if (screen === "bookings") {
-      return `${heading("Запись на приём", "Учебное расписание клиники")}
-        ${message ? `<div class="product-callout"><p role="status">${e(message)}</p>${caseButton}</div>` : ""}
+      return `${heading("Запись на приём")}
+        ${message ? `<div class="product-callout"><p role="status">${e(message)}</p></div>` : ""}
         ${available().length ? `<form class="product-section" data-form="book">
           <div class="product-columns"><label>Услуга<select name="service">${services.map((service) => option(service, service)).join("")}</select></label>
           <label>Свободное время<select name="slot">${available().map((slot) => option(slot, slot)).join("")}</select></label></div>
@@ -46,14 +52,13 @@ export function assistant(root, _signal, { caseButton = "" } = {}) {
         ${state.requests.length ? `<section class="product-section"><h4>Обращения администратору</h4>${state.requests.map(({ id, question }) =>
           `<div class="product-row static"><span class="product-avatar">↳</span><span><strong>${e(question)}</strong><small>Обращение №${id}</small></span>${pill("В очереди", "amber")}</div>`).join("")}</section>` : ""}`;
     }
-    return `${heading("Ассистент клиники", "Цены, расписание и запись на приём")}
+    return `${heading("Ассистент клиники")}
       <div class="product-chat" aria-live="polite">
         ${state.messages.length ? state.messages.map(exchange).join("") : '<div class="product-bubble"><strong>Ассистент клиники</strong><p>Здравствуйте! Могу подсказать стоимость приёма, проверить расписание или помочь с записью.</p></div>'}</div>
-      <form class="product-composer" data-form="ask"><label>Ваш вопрос<input name="question" required maxlength="180"
-        placeholder="Можно записаться в субботу?" enterkeyhint="send"></label>${primary("Отправить")}</form>
       <div class="product-actions">${["Сколько стоит чистка?", "Как вы работаете в субботу?", "Есть рассрочка?"].map((item) =>
         action(item, "suggest", { value: item })).join("")}</div>
-      ${state.messages.length ? caseButton : ""}`;
+      <form class="product-composer" data-form="ask"><label>Или свой вопрос<input name="question" required maxlength="180"
+        placeholder="Можно записаться в субботу?" enterkeyhint="send"></label>${primary("Отправить")}</form>`;
   });
 
   function showLatest() {
@@ -128,64 +133,44 @@ const posts = [
 
 export function bot(root, _signal, { caseButton = "" } = {}) {
   const app = workspace(root, "telegram-bot", {
-    name: "Клуб Практика", mark: "П", sections: { shop: "Подписка", orders: "Мои заказы", channel: "Материалы" },
+    name: "Бот с подпиской", sections: { shop: "Тариф", channel: "Канал", orders: "Платежи" },
+    guide: (screen) => screen === "shop"
+      ? (hasAccess() ? "Доступ уже открыт. Новая покупка продлит срок." : "<b>Шаг 1.</b> Выберите тариф и оплатите. Оплата тестовая, деньги не списываются.")
+      : screen === "channel"
+        ? (hasAccess() ? "<b>Шаг 2.</b> Оплата прошла — бот сам открыл доступ в закрытый канал." : "Канал закрыт, пока нет оплаты. Вернитесь к шагу 1.")
+        : "<b>Шаг 3.</b> История платежей. Такой же список видит админ, а бот напомнит о продлении.",
     initial: () => ({ orders: [], activeUntil: null })
   });
   const { state } = app;
-  let choice = null;
   const hasAccess = () => state.activeUntil && new Date(state.activeUntil).getTime() > Date.now();
   app.render((screen) => {
-    if (screen === "channel") return `${heading("Материалы клуба", "Закрытая библиотека участников")}
-      ${hasAccess() ? `<div class="product-callout"><p>Доступ активен до ${date(state.activeUntil)}.</p>${caseButton}</div>
+    if (screen === "channel") return `${heading("Материалы клуба")}
+      ${hasAccess() ? `<div class="product-callout"><p>Доступ активен до ${date(state.activeUntil)}</p></div>
         <div class="product-section product-list">${posts.map(([kind, title, text]) =>
         `<details><summary>${e(title)} <small>${e(kind)}</small></summary><p>${e(text)}</p></details>`).join("")}</div>`
-        : `<div class="product-callout"><strong>Откройте доступ к библиотеке</strong><span>Для чтения нужен действующий тариф.</span>
-          ${action("Выбрать тариф", "shop", { primary: true })}</div>`}`;
-    if (screen === "orders") return `${heading("Мои заказы", "История подписки и тестовых платежей", action("К тарифам", "shop"))}
+        : `<div class="product-callout"><strong>Канал закрыт</strong>${action("Выбрать тариф", "shop", { primary: true })}</div>`}`;
+    if (screen === "orders") return `${heading("Платежи")}
       ${state.orders.length ? `<div class="product-section product-list">${state.orders.map((order) => {
         const plan = plans[order.plan];
         const definitions = { pending: ["Ожидает оплаты", "amber"], paid: ["Оплачен", "green"], cancelled: ["Отменён", ""] };
         return `<div class="product-row static"><span class="product-avatar">₽</span>
           <span><strong>Заказ №${order.id} · ${e(plan.name)}</strong><small>${date(order.created)} · ${money(plan.price)}</small></span>
           <span class="product-row-tail">${pill(...definitions[order.status])}</span></div>
-          ${order.status === "pending" ? `<div class="product-actions checkout-actions">${action("Подтвердить тестовую оплату", "pay", { value: order.id, primary: true })}
-            ${action("Отменить заказ", "cancel", { value: order.id })}</div>` : ""}`;
-      }).join("")}</div>` : empty("Заказов пока нет. Выберите тариф, чтобы создать первый.")}`;
-    return `${heading("Подписка на клуб", "Разборы, практикумы и материалы для самостоятельной работы")}
-      <div class="product-callout"><strong>${hasAccess() ? "Подписка активна" : "Гость клуба"}</strong><span>
-        ${hasAccess() ? `Библиотека открыта до ${date(state.activeUntil)}. Новый заказ продлит текущий доступ.` : "Выберите срок доступа к библиотеке."}</span></div>
+`;
+      }).join("")}</div>` : empty("Платежей пока нет.")}`;
+    return `${heading("Тарифы клуба")}
       <div class="product-columns">${Object.entries(plans).map(([id, plan]) => `<article class="product-section plan-card">
-        <h4>${e(plan.name)}</h4><strong>${money(plan.price)}</strong><p>${plan.days} дней доступа ко всем материалам</p>
-        ${action(choice === id ? "Выбран" : "Выбрать тариф", "choose", { value: id, disabled: choice === id })}</article>`).join("")}</div>
-      ${choice ? `<div class="product-section"><h4>К оформлению</h4><p>${e(plans[choice].name)} · ${money(plans[choice].price)}</p>
-        ${action("Создать тестовый заказ", "checkout", { primary: true })}</div>` : ""}`;
+        <h4>${e(plan.name)}</h4><strong>${money(plan.price)}</strong><p>${plan.days} дней в закрытом канале</p>
+        ${action("Оплатить (тест)", "buy", { value: id, primary: true })}</article>`).join("")}</div>`;
   });
   handle(root, {
     shop() { app.view("shop", true); },
-    choose(value) {
-      choice = value;
-      app.view();
-      root.querySelector('[data-action="checkout"]').focus();
-    },
-    checkout() {
-      if (!choice) return;
-      state.orders.unshift({ id: (state.orders[0]?.id ?? 700) + 1, plan: choice, created: timestamp(), status: "pending" });
-      choice = null;
-      app.save(); app.view("orders", true);
-    },
-    pay(value) {
-      const order = state.orders.find((item) => item.id === Number(value));
-      if (order?.status !== "pending") return;
+    buy(value) {
+      if (!plans[value]) return;
       const start = hasAccess() ? new Date(state.activeUntil).getTime() : Date.now();
-      state.activeUntil = new Date(start + plans[order.plan].days * 86400000).toISOString();
-      order.status = "paid";
+      state.activeUntil = new Date(start + plans[value].days * 86400000).toISOString();
+      state.orders.unshift({ id: (state.orders[0]?.id ?? 700) + 1, plan: value, created: timestamp(), status: "paid" });
       app.save(); app.view("channel", true);
-    },
-    cancel(value) {
-      const order = state.orders.find((item) => item.id === Number(value));
-      if (order?.status !== "pending") return;
-      order.status = "cancelled";
-      app.save(); app.view("orders", true);
     }
   });
 }
@@ -199,7 +184,10 @@ const extras = { design: ["Дизайн-проект", 38000], delivery: ["До�
 
 export function website(root, _signal, { caseButton = "" } = {}) {
   const app = workspace(root, "website", {
-    name: "Тихий дом", mark: "Т", sections: { home: "Студия", estimate: "Калькулятор", account: "Мои сметы" },
+    name: "Сайт студии ремонта", sections: { home: "Сайт", estimate: "Расчёт", account: "Сметы" },
+    guide: (screen) => screen === "home" ? "<b>Шаг 1.</b> Так выглядит главная страница. Нажмите «Рассчитать смету»."
+      : screen === "estimate" ? "<b>Шаг 2.</b> Поменяйте площадь или вид ремонта — цена пересчитается сразу. Потом «Сохранить смету»."
+        : "<b>Шаг 3.</b> Сохранённые расчёты. В настоящем проекте заявка со сметой уходит менеджеру в CRM и Telegram.",
     initial: () => ({ estimates: [] })
   });
   const { state } = app;
@@ -223,18 +211,17 @@ export function website(root, _signal, { caseButton = "" } = {}) {
   app.render((screen) => {
     if (screen === "home") return `<div class="studio-hero"><div><p>Студия ремонта квартир</p><h3>Дом, в котором хочется жить</h3>
       ${action("Рассчитать смету", "estimate", { primary: true })}</div>
-      <img src="${e(imageUrl)}" width="1280" height="853" alt="Гостиная с дубовым паркетом, светлыми стенами и оливковым диваном"></div>
-      <div class="product-metrics">${metric("Площадь", "10–300 м²")}${metric("Комплектации", "3")}${metric("Формат сметы", "По статьям")}</div>`;
+      <img src="${e(imageUrl)}" width="1280" height="853" alt="Гостиная с дубовым паркетом, светлыми стенами и оливковым диваном"></div>`;
     if (screen === "account") {
       const item = state.estimates.find(({ id }) => id === saved);
-      return `${heading("Мои сметы", "Черновики хранятся в этом браузере", action("Новый расчёт", "estimate"))}
-        ${item ? `<div class="product-callout"><p role="status">Смета №${item.id} сохранена · ${money(item.sum)}.</p>${caseButton}</div>` : ""}
+      return `${heading("Мои сметы", "", action("Новый расчёт", "estimate"))}
+        ${item ? `<div class="product-callout"><p role="status">Смета №${item.id} сохранена: ${money(item.sum)}.</p></div>` : ""}
         ${state.estimates.length ? `<section class="product-section product-list">${state.estimates.map((record) =>
           `<div class="product-row static"><span class="product-avatar">⌂</span><span><strong>${e(packages[record.parameters.package].name)}</strong>
           <small>№${record.id} · ${e(record.parameters.area)} м² · ${money(record.sum)}</small></span>${action("Открыть", "reopen", { value: record.id })}</div>`).join("")}</section>`
           : empty("Сохраните первый расчёт, чтобы вернуться к нему позже.")}`;
     }
-    return `${heading("Калькулятор ремонта", "Подберите комплектацию и посмотрите стоимость работ и материалов")}
+    return `${heading("Калькулятор ремонта")}
       <form class="product-columns studio-calculator">
         <section class="product-section"><h4>Параметры квартиры</h4>
           <label>Площадь, м²<input name="area" type="number" inputmode="decimal" min="10" max="300" step="0.1" required value="${e(parameters.area)}"></label>
@@ -306,7 +293,11 @@ function parseCsv(source) {
 
 export function automation(root, signal, { caseButton = "" } = {}) {
   const app = workspace(root, "other", {
-    name: "Поток CSV", mark: "↳", sections: { input: "Источник", output: "Результат", history: "Запуски" },
+    name: "Очистка таблицы", sections: { input: "Файл", output: "Результат", history: "История" },
+    guide: (screen) => screen === "input"
+      ? "<b>Шаг 1.</b> Пример файла уже загружен: в нём повторы и пустые ячейки. Нажмите «Очистить файл»."
+      : screen === "output" ? (output ? "<b>Шаг 2.</b> Повторы убраны, пустые ячейки заполнены. Скачайте чистый файл." : "Сначала очистите файл на шаге 1.")
+        : "Каждый запуск сохраняется: имя файла, дата и число строк.",
     initial: () => ({ history: [] })
   });
   const { state } = app;
@@ -314,27 +305,26 @@ export function automation(root, signal, { caseButton = "" } = {}) {
   let source = sample, output = null, failure = "", loadId = 0;
   const preview = (label, headers, rows) => table(label, headers, rows.slice(0, 10).map((row) => row.map(e)));
   app.render((screen) => {
-    if (screen === "history") return `${heading("История обработки", "Метаданные локальных запусков")}
+    if (screen === "history") return `${heading("История обработки")}
       ${state.history.length ? table("Запуски", ["Файл", "Строк на выходе", "Дата"], state.history.map((row) =>
         [e(row.name), row.size, date(row.at)])) : empty("История появится после первого запуска.")}`;
     if (screen === "output") {
       if (!output) return `${heading("Результат обработки")}${empty("Выберите файл на экране «Источник» и запустите обработку.")}`;
-      return `${heading("Результат обработки", output.name, action("Скачать чистый CSV", "export", { primary: true, disabled: !output.cleaned.length }))}
-        <div class="product-metrics">${metric("Строк на выходе", count(output.cleaned.length))}${metric("Дубликатов", count(output.duplicates))}
-        ${metric("Пропусков заполнено", count(output.filled))}</div>
-        ${caseButton}
+      return `${heading("Результат обработки", "", action("Скачать чистый CSV", "export", { primary: true, disabled: !output.cleaned.length }))}
+        <div class="product-metrics">${metric("Строк", count(output.cleaned.length))}${metric("Повторов убрано", count(output.duplicates))}
+        ${metric("Пустых заполнено", count(output.filled))}</div>
         <section class="product-section"><h4>Очищенные данные</h4>
           ${output.cleaned.length ? preview("Очищенные заказы", output.header, output.cleaned) : empty("После проверки не осталось строк для выгрузки.")}</section>
         ${output.rejected.length ? `<section class="product-section"><h4>Строки с ошибками · ${output.rejected.length}</h4>
           ${preview("Ошибки", ["Строка", "Причина"], output.rejected)}</section>` : ""}`;
     }
-    return `${heading("Очистка заказов", "Проверьте файл и запустите преобразование")}
-      <section class="product-section product-upload"><div><h4>Файл заказов</h4><p>CSV UTF-8 до 100 КБ. Можно взять готовый пример или загрузить свой файл с вымышленными данными.</p></div>
-      <label class="product-file">Выбрать CSV<input type="file" name="source-file" accept=".csv,.txt,text/csv,text/plain"></label>
-      ${action("Взять готовый пример", "sample")}${failure ? `<p class="product-error" role="alert">${e(failure)}</p>` : ""}</section>
-      <section class="product-section"><div class="product-section-head"><h4>${e(source.name)} · ${count(source.orders.length)} строк</h4>
-        ${action("Запустить обработку", "run", { primary: true })}</div>
-        ${preview("Входные заказы", source.header, source.orders)}<p class="product-muted">Правила · повторы по номеру заказа удаляются. Пустое количество заменяется на 1.</p></section>`;
+    return `${heading("Очистка заказов", "", action("Очистить файл", "run", { primary: true }))}
+      <section class="product-section"><h4>${e(source.name)}, ${count(source.orders.length)} строк</h4>
+        ${preview("Входные заказы", source.header, source.orders)}
+        <p class="product-muted">Повторы по номеру заказа удаляются, пустое количество становится 1.</p></section>
+      <div class="product-actions"><label class="product-file">Загрузить свой CSV<input type="file" name="source-file" accept=".csv,.txt,text/csv,text/plain"></label>
+      ${source === sample ? "" : action("Вернуть пример", "sample")}</div>
+      ${failure ? `<p class="product-error" role="alert">${e(failure)}</p>` : ""}`;
   });
   handle(root, {
     sample() { loadId++; source = sample; failure = ""; output = null; app.view("input", true); },

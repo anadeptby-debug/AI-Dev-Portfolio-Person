@@ -3,15 +3,15 @@
 import { bot, now, fmtTime, kb, esc } from "./tg.js";
 
 const PLANS = {
-  m10: { title: "10 минут", icon: "⚡", seconds: 600, stars: 1 },
-  d1: { title: "1 день", icon: "📅", seconds: 86400, stars: 2 },
-  d7: { title: "7 дней", icon: "🗓", seconds: 7 * 86400, stars: 5 }
+  m10: { title: "10 минут", seconds: 600, stars: 1 },
+  d1: { title: "1 день", seconds: 86400, stars: 2 },
+  d7: { title: "7 дней", seconds: 7 * 86400, stars: 5 }
 };
 const CLUB = "Закрытый клуб «Практика»";
 
 const menu = () => kb([
-  ...Object.entries(PLANS).map(([id, p]) => [{ text: `${p.icon} ${p.title} · ${p.stars} ⭐`, callback_data: `buy:${id}` }]),
-  [{ text: "👤 Мой доступ", callback_data: "status" }]
+  ...Object.entries(PLANS).map(([id, p]) => [{ text: `${p.title} · ${p.stars} ⭐`, callback_data: `buy:${id}` }]),
+  [{ text: "Мой доступ", callback_data: "status" }]
 ]);
 
 const intro = `<b>🔐 ${CLUB}</b>
@@ -19,9 +19,9 @@ const intro = `<b>🔐 ${CLUB}</b>
 Разборы, шаблоны и живое общение — в закрытом чате участников.
 
 <b>Как это работает</b>
-1️⃣ Выберите срок доступа
-2️⃣ Оплатите звёздами Telegram — в пару касаний
-3️⃣ Получите личную ссылку в чат
+1. Выберите срок доступа
+2. Оплатите звёздами Telegram — в пару касаний
+3. Получите личную ссылку в чат
 
 <blockquote>Перед окончанием срока бот напомнит, а потом сам закроет доступ. Продлить можно в любой момент.</blockquote>
 
@@ -112,7 +112,7 @@ async function paid(msg, env, tg, db) {
   return tg("sendMessage", {
     chat_id: msg.chat.id, parse_mode: "HTML",
     text: `${summary}\n\n<blockquote>Ссылка ниже — личная и одноразовая, переслать её не получится. Действует 1 час.</blockquote>`,
-    reply_markup: kb([[{ text: "🔓 Войти в закрытый чат", url: link.result.invite_link }], [{ text: "👤 Мой доступ", callback_data: "status" }]])
+    reply_markup: kb([[{ text: "Войти в закрытый чат", url: link.result.invite_link }], [{ text: "Мой доступ", callback_data: "status" }]])
   });
 }
 
@@ -122,8 +122,8 @@ async function status(chat, user, tg, db) {
   return tg("sendMessage", {
     chat_id: chat, parse_mode: "HTML",
     text: active
-      ? `<b>👤 Ваш доступ</b>\n\n<b>Тариф:</b> ${esc(sub.plan)}\n<b>Действует до:</b> ${fmtTime(sub.until)} МСК\n<b>Осталось:</b> ${left(sub.until - t)}\n\nНовая оплата продлит срок.`
-      : "<b>👤 Ваш доступ</b>\n\nСейчас доступа нет. Выберите срок:",
+      ? `<b>Ваш доступ</b>\n\n<b>Тариф:</b> ${esc(sub.plan)}\n<b>Действует до:</b> ${fmtTime(sub.until)} МСК\n<b>Осталось:</b> ${left(sub.until - t)}\n\nНовая оплата продлит срок.`
+      : "<b>Ваш доступ</b>\n\nСейчас доступа нет. Выберите срок:",
     reply_markup: menu()
   });
 }

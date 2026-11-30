@@ -14,18 +14,19 @@ async function solutions(env) {
   } catch { return []; }
 }
 
-const welcome = (env) => `👋 <b>Здравствуйте!</b>
+const welcome = (env) => `<b>Здравствуйте!</b>
 
 Я ${esc(env.OWNER_NAME || "разработчик")} — делаю для бизнеса Telegram-ботов, ИИ-ассистентов, интеграции с 1С и CRM, парсеры и сайты.
 
-<b>В портфолио — живые демо:</b> бот записи, оплата звёздами, ИИ-ассистент, мониторинг цен. Всё можно потрогать.
+В портфолио — живые демо: бот записи, оплата звёздами, ИИ-ассистент, мониторинг цен. Всё можно попробовать.
 
-✍️ Опишите задачу прямо в этот чат — отвечу лично, обычно в течение дня.`;
+Если есть задача — просто напишите её в этот чат. Сообщение придёт мне лично, отвечу здесь же.`;
 
 const mainKeyboard = (env, id) => kb([
-  [{ text: "📂 Открыть портфолио", web_app: { url: appUrl(env, id) } }],
-  [{ text: "🧩 Что я делаю", callback_data: "services" }, { text: "✍️ Описать задачу", callback_data: "task" }]
+  [{ text: "Открыть портфолио", web_app: { url: appUrl(env, id) } }],
+  [{ text: "Что я делаю", callback_data: "services" }, { text: "Написать мне", callback_data: "task" }]
 ]);
+const portfolioButton = (env) => kb([[{ text: "Открыть портфолио", web_app: { url: appUrl(env) } }]]);
 
 export async function portfolioUpdate(update, env) {
   const tg = bot(env.PORTFOLIO_BOT_TOKEN, env.TG_API), db = env.DB;
@@ -36,7 +37,7 @@ export async function portfolioUpdate(update, env) {
     if (cq.data === "services") return services(env, tg, chat);
     if (cq.data === "task") {
       return tg("sendMessage", { chat_id: chat, parse_mode: "HTML",
-        text: "✍️ <b>Опишите задачу одним сообщением</b>\n\nЧто нужно сделать, для какого бизнеса и к какому сроку. Можно приложить файлы и скриншоты — я получу всё и отвечу здесь же." });
+        text: "<b>Напишите, что нужно сделать</b>\n\nСообщение придёт мне лично, отвечу прямо в этом чате. Если удобно, добавьте срок и пару слов о бизнесе — так отвечу точнее." });
     }
     return;
   }
@@ -52,10 +53,9 @@ export async function portfolioUpdate(update, env) {
       const sent = await tg("copyMessage", { chat_id: target.client_chat_id, from_chat_id: msg.chat.id, message_id: msg.message_id });
       return tg("sendMessage", { chat_id: msg.chat.id, reply_to_message_id: msg.message_id, text: sent.ok ? "✓ Отправлено клиенту" : "Не удалось отправить: клиент мог остановить бота." });
     }
-    if (text.startsWith("/start") || text.startsWith("/help")) {
+    if (text.startsWith("/help")) {
       return tg("sendMessage", { chat_id: msg.chat.id, parse_mode: "HTML",
-        text: "<b>Это ваш бот портфолио.</b>\n\nСообщения клиентов будут приходить сюда. Чтобы ответить — нажмите на сообщение → «Ответить» и напишите текст: бот отправит его клиенту от своего имени.",
-        reply_markup: mainKeyboard(env) });
+        text: "<b>Это ваш бот портфолио.</b>\n\nСообщения клиентов приходят сюда. Чтобы ответить — свайпните сообщение клиента влево («Ответить») и напишите текст: бот отправит его клиенту от своего имени.\n\nМожно проверить на себе: напишите любой текст — увидите, как его получите." });
     }
   }
 
@@ -67,28 +67,36 @@ export async function portfolioUpdate(update, env) {
   if (text.startsWith("/services")) return services(env, tg, msg.chat.id);
   if (text.startsWith("/contact")) {
     return tg("sendMessage", { chat_id: msg.chat.id, parse_mode: "HTML",
-      text: `📬 <b>Связаться со мной</b>\n\nНапишите задачу прямо сюда — я получу сообщение и отвечу.${env.OWNER_USERNAME ? `\nИли в личку: @${esc(env.OWNER_USERNAME)}` : ""}`,
-      reply_markup: kb([[{ text: "📂 Открыть портфолио", web_app: { url: appUrl(env) } }]]) });
+      text: `<b>Связаться со мной</b>\n\nНапишите задачу прямо сюда — сообщение придёт мне, отвечу здесь же.${env.OWNER_USERNAME ? `\nИли в личку: @${esc(env.OWNER_USERNAME)}` : ""}`,
+      reply_markup: portfolioButton(env) });
   }
-  if (isOwner(env, msg.chat.id)) return;
 
-  // Сообщение клиента — владельцу
-  if (!env.OWNER_CHAT_ID) return;
+  // Сообщение клиента — владельцу. Подтверждение — не чаще раза в 10 минут, чтобы не отвечать на каждое сообщение.
+  const recent = await db.prepare("SELECT at FROM relay WHERE client_chat_id = ? ORDER BY at DESC LIMIT 1").bind(msg.chat.id).first();
+  const confirm = !recent || now() - recent.at > 600;
+  if (!env.OWNER_CHAT_ID) {
+    return tg("sendMessage", { chat_id: msg.chat.id, parse_mode: "HTML",
+      text: `Спасибо! Напишите, пожалуйста, напрямую${env.OWNER_USERNAME ? `: @${esc(env.OWNER_USERNAME)}` : ""} — так я точно увижу сообщение.` });
+  }
+  const self = isOwner(env, msg.chat.id);
   const who = msg.from || {};
-  await tg("sendMessage", { chat_id: env.OWNER_CHAT_ID, parse_mode: "HTML",
-    text: `📩 <b>Сообщение из бота портфолио</b>\nот ${esc([who.first_name, who.last_name].filter(Boolean).join(" ") || "клиента")}${who.username ? ` · @${esc(who.username)}` : ""}\n<i>Ответьте на сообщение ниже — бот перешлёт ответ клиенту.</i>` });
+  // заголовок «от кого» — только к первому сообщению за 10 минут, дальше просто сообщения
+  if (confirm) await tg("sendMessage", { chat_id: env.OWNER_CHAT_ID, parse_mode: "HTML",
+    text: self ? "<b>Так придёт сообщение клиента</b> (вы написали боту сами)\n<i>Ответьте на сообщение ниже — бот отправит ответ клиенту.</i>"
+      : `<b>Новое сообщение из бота портфолио</b>\nот ${esc([who.first_name, who.last_name].filter(Boolean).join(" ") || "клиента")}${who.username ? `, @${esc(who.username)}` : ""}\n<i>Ответьте на сообщение ниже — бот отправит ответ клиенту.</i>` });
   const forwarded = await tg("copyMessage", { chat_id: env.OWNER_CHAT_ID, from_chat_id: msg.chat.id, message_id: msg.message_id });
   if (forwarded.ok) {
     await db.prepare("INSERT OR REPLACE INTO relay (owner_msg_id, client_chat_id, at) VALUES (?, ?, ?)").bind(forwarded.result.message_id, msg.chat.id, now()).run();
   }
+  if (!confirm) return;
   return tg("sendMessage", { chat_id: msg.chat.id, parse_mode: "HTML",
-    text: `✅ <b>Спасибо, получил!</b>\n\nОтвечу здесь же, обычно в течение дня. А пока можно посмотреть демо:`,
-    reply_markup: kb([[{ text: "📂 Открыть портфолио", web_app: { url: appUrl(env) } }]]) });
+    text: `<b>Спасибо, сообщение у меня.</b>\nОтвечу здесь же, обычно в течение дня. Если хотите что-то добавить — просто пишите дальше.`,
+    reply_markup: portfolioButton(env) });
 }
 
 async function services(env, tg, chat) {
   const list = await solutions(env);
   return tg("sendMessage", { chat_id: chat, parse_mode: "HTML",
-    text: `🧩 <b>Что я делаю</b>\n\n${list.map((s) => `• <b>${esc(s.title)}</b> — ${esc(s.short || "")}`).join("\n") || "Откройте портфолио — там все направления."}\n\nНажмите направление, чтобы открыть демо:`,
-    reply_markup: kb(list.map((s) => [{ text: s.title, web_app: { url: appUrl(env, s.id) } }])) });
+    text: "<b>Что я делаю</b>\n\nВыберите направление — в портфолио откроется живое демо.",
+    reply_markup: kb(list.length ? list.map((s) => [{ text: s.title, web_app: { url: appUrl(env, s.id) } }]) : [[{ text: "Открыть портфолио", web_app: { url: appUrl(env) } }]]) });
 }

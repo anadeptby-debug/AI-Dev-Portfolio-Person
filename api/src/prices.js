@@ -38,7 +38,9 @@ export async function snapshot(env) {
   if (!articles.length) return;
   const items = await fetchWb(articles);
   const day = today();
-  await env.DB.batch(items.map((i) => env.DB.prepare(`INSERT OR REPLACE INTO prices (nm, day, name, brand, price, qty, rating, feedbacks)
+  const priced = items.filter((i) => i.price > 0);
+  if (!priced.length) return;
+  await env.DB.batch(priced.map((i) => env.DB.prepare(`INSERT OR REPLACE INTO prices (nm, day, name, brand, price, qty, rating, feedbacks)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(i.nm, day, i.name, i.brand, i.price, i.qty, i.rating, i.feedbacks)));
 }
 
@@ -60,8 +62,8 @@ export async function prices(url, env) {
     checked: new Date().toISOString(),
     items: live.map((i) => {
       const history = rows.results.filter((r) => r.nm === i.nm).slice(0, 30);
-      const previous = history.find((h) => h.day !== today()) || null;
-      return { ...i, previous: previous?.price ?? null, previousDay: previous?.day ?? null, history };
+      const previous = history.find((h) => h.day !== today() && h.price > 0) || null;
+      return { ...i, previous: i.price > 0 ? previous?.price ?? null : null, previousDay: previous?.day ?? null, history };
     })
   };
 }

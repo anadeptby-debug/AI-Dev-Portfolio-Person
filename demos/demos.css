@@ -292,3 +292,4 @@ button.product-row{cursor:pointer}
 :root.dark .wb-open{color:#f06ad8}
 .wb-spark{width:60px;height:20px;color:var(--quiet)}
 .wb-row{color:var(--text);text-decoration:none}
+.wb-out{font-size:14px!important;color:var(--quiet)}

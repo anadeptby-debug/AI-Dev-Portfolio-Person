@@ -183,8 +183,8 @@ export function parser(root, signal, { api = "" } = {}) {
     return `<a class="wb-item" href="${e(item.url)}" target="_blank" rel="noopener">
       <div class="wb-main"><strong>${e(item.name)}</strong>
         <small>${e(item.brand)}${item.rating ? ` · ★ ${e(item.rating)}` : ""}${item.feedbacks ? ` · ${count(item.feedbacks)} отзывов` : ""}</small>
-        <small>${item.qty ? `В наличии ${count(item.qty)} шт.` : "Нет в наличии"} · арт. ${e(item.nm)}</small></div>
-      <div class="wb-side"><strong>${money(item.price)}</strong>
+        <small>${item.price && item.qty ? `В наличии ${count(item.qty)} шт. · ` : ""}арт. ${e(item.nm)}</small></div>
+      <div class="wb-side">${item.price ? `<strong>${money(item.price)}</strong>` : '<strong class="wb-out">Нет в наличии</strong>'}
         ${diff ? pill(`${diff > 0 ? "+" : "−"}${money(Math.abs(diff))} за день`, diff < 0 ? "green" : "amber") : ""}${spark(item.history)}
         <span class="wb-open">Открыть на WB</span></div></a>`;
   };

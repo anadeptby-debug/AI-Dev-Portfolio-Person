@@ -148,8 +148,20 @@ p{margin:0}
 .checks li{display:flex;gap:10px;align-items:flex-start}
 .checks li::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;margin-top:1px;
   background:var(--c3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/14px no-repeat}
-.fits{display:flex;flex-wrap:wrap;gap:8px}
-.fits span{padding:6px 12px;border-radius:999px;background:var(--bg);font-size:14px;font-weight:500}
+.meta-line{margin:12px 0 0;color:var(--hint);font-size:13.5px;line-height:1.45}
+.meta-line b{color:var(--text);font-weight:600}
+.how{background:var(--surface);border-radius:20px;box-shadow:var(--shadow)}
+.how summary{cursor:pointer;padding:15px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.how summary::-webkit-details-marker{display:none}
+.how summary::after{content:"+";font-size:20px;line-height:1;color:var(--hint)}
+.how[open] summary::after{content:"−"}
+.how ol{margin:0;padding:0 16px 16px;list-style:none;counter-reset:st;display:flex;flex-direction:column;gap:10px}
+.how li{counter-increment:st;display:grid;grid-template-columns:24px 1fr;column-gap:10px;font-size:14px}
+.how li::before{content:counter(st);grid-row:span 2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--c3) 15%,var(--surface));color:var(--c3);font-weight:700;font-size:12.5px}
+.how li span{color:var(--hint);font-size:13.5px}
+.demo-badge{display:inline-block;margin-right:7px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;vertical-align:1px;
+  background:color-mix(in srgb,var(--c3) 15%,var(--surface));color:var(--c3)}
 .panel-actions{flex:none;padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;background:var(--bg);box-shadow:0 -1px 0 var(--line)}
 .panel-actions .qr{flex:1;text-align:center;padding:13px}
 .panel-actions .qr.primary{background:var(--c3);color:#fff}
@@ -176,7 +188,6 @@ p{margin:0}
 </section>
 <script type="module">
 import { clearDemo, mountDemo } from "./demos/index.js";
-import { renderCaseStudy, renderCaseStudyLink } from "./demos/case-study.js";
 
 (function () {
   const W = window.Telegram && window.Telegram.WebApp;
@@ -251,13 +262,13 @@ import { renderCaseStudy, renderCaseStudyLink } from "./demos/case-study.js";
   // ---------- карусель ----------
   function rail(items) {
     const li = add(`
-      <div class="rail-head"><div><b>Что я делаю</b><br><span>Направления и примеры того, как это выглядит</span></div>
+      <div class="rail-head"><div><b>Что я делаю</b><br><span>Листайте и открывайте: в каждой карточке живое демо</span></div>
         <div class="arrows"><button data-dir="-1" aria-label="Назад">‹</button><button data-dir="1" aria-label="Вперёд">›</button></div></div>
       <div class="rail" tabindex="0" aria-label="Решения">${items.map((s) => `
         <button class="card p-${esc(s.id)}" data-sol="${esc(s.id)}" aria-label="${esc(s.title)}">
           ${cover(s.id)}
           <div class="meta"><span class="kicker">${esc(s.category || "")}</span><b>${esc(s.title)}</b>
-            <span class="desc">${esc(s.short)}</span><span class="more">${s.demo ? "Описание и демо" : "Посмотреть"}</span></div>
+            <span class="desc">${esc(s.short)}</span><span class="more">${s.demo ? "Попробовать демо" : "Посмотреть"}</span></div>
         </button>`).join("")}</div>
       <div class="dots" aria-hidden="true">${items.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>`, "full");
     const r = li.querySelector(".rail"), dots = li.querySelectorAll(".dots i"), [prev, next] = li.querySelectorAll(".arrows button");
@@ -282,40 +293,8 @@ import { renderCaseStudy, renderCaseStudyLink } from "./demos/case-study.js";
     demoSession = new AbortController();
     const body = document.createElement("div");
     $("demoMount").replaceChildren(body);
-    mountDemo(current.id, body, demoSession.signal, { caseButton: current.caseStudy ? renderCaseStudyLink() : "" });
+    mountDemo(current.id, body, demoSession.signal, { caseButton: "" });
     if (restoreFocus) $("demoReset").focus({ preventScroll: true });
-  }
-
-  function bindCaseStudy(initialView) {
-    const pair = $("solutionPair");
-    const controls = $("solutionSwitch");
-    let activeView;
-    let resultLink;
-    function show(view, trigger) {
-      if (view === activeView) return;
-      activeView = view;
-      const isCase = view === "case";
-      if (isCase) resultLink = trigger?.closest("#solutionDemo") ? trigger : null;
-      $("panel").classList.toggle("showing-case", isCase);
-      $("solutionDemo").hidden = isCase;
-      $("solutionCase").hidden = !isCase;
-      controls.querySelectorAll("button").forEach((button) => {
-        button.setAttribute("aria-pressed", String(button.dataset.portfolioView === view));
-      });
-      if (!trigger) return;
-      if (!isCase && resultLink?.isConnected) {
-        resultLink.focus({ preventScroll: true });
-        resultLink.scrollIntoView({ block: "nearest" });
-        return;
-      }
-      $(isCase ? "caseTitle" : "demoTitle").focus({ preventScroll: true });
-      $("pScroll").scrollTo({ top: 0 });
-    }
-    pair.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-portfolio-view]");
-      if (button) show(button.dataset.portfolioView, button);
-    });
-    show(initialView);
   }
 
   function openPanel(id, trigger, initialView = "demo") {
@@ -325,11 +304,7 @@ import { renderCaseStudy, renderCaseStudyLink } from "./demos/case-study.js";
     panelTrigger = trigger || Array.from(document.querySelectorAll("[data-sol]")).find((card) => card.dataset.sol === id);
     const fits = (s.fit || "").split(/,\s*/).filter(Boolean);
     const demo = s.demo?.kind === "demo" ? s.demo : null;
-    const study = demo && s.caseStudy;
-    const demoMarkup = demo ? `<section id="solutionDemo" class="demo-card" aria-labelledby="demoTitle">
-      <div class="demo-heading"><h2 id="demoTitle" tabindex="-1">${esc(demo.title)}</h2>
-      <button type="button" class="demo-reset" id="demoReset">Сбросить демо</button></div>
-      <div id="demoMount"></div><p class="demo-note">${esc(demo.note)}</p></section>` : "";
+    const steps = s.caseStudy?.steps || [];
     const panel = $("panel");
     panel.className = "panel p-" + s.id;
     $("pScroll").innerHTML = `
@@ -338,23 +313,23 @@ import { renderCaseStudy, renderCaseStudyLink } from "./demos/case-study.js";
         <p class="kicker">${esc(s.category || "")}</p><h1 id="pTitle">${esc(s.title)}</h1>
         <p class="lead">${esc(s.short)}</p></header>
       <div class="content">
-        ${study ? `<div class="solution-pair" id="solutionPair">
-          <div class="solution-switch" id="solutionSwitch" role="group" aria-label="Демо и разбор">
-            <button type="button" data-portfolio-view="demo" aria-controls="solutionDemo">Попробовать демо</button>
-            <button type="button" data-portfolio-view="case" aria-controls="solutionCase">Посмотреть разбор</button>
-          </div>${demoMarkup}<div id="solutionCase" hidden>${renderCaseStudy(study)}</div>
-        </div>` : demoMarkup}
-        ${s.pain && s.id !== "other" ? `<div class="card2"><h3>Какую задачу решает</h3><p>${esc(s.pain)}</p></div>` : ""}
-        <div class="card2"><h3>${s.id === "other" ? "Что ещё делаю" : "Что умею в этом направлении"}</h3><ul class="checks">${s.includes.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></div>
-        ${fits.length ? `<div class="card2"><h3>Где пригодится</h3><div class="fits">${fits.map((fit) => `<span>${esc(fit.charAt(0).toUpperCase() + fit.slice(1))}</span>`).join("")}</div></div>` : ""}
-        ${s.stack ? `<div class="card2"><h3>Стек</h3><p class="stack">${esc(s.stack)}</p></div>` : ""}
+        ${demo ? `<section class="demo-card" aria-labelledby="demoTitle">
+          <div class="demo-heading"><h2 id="demoTitle" tabindex="-1"><span class="demo-badge">Демо</span>${esc(demo.title.replace(/^Демо\s*·\s*/, ""))}</h2>
+          <button type="button" class="demo-reset" id="demoReset">Сбросить</button></div>
+          <div id="demoMount"></div><p class="demo-note">${esc(demo.note)}</p></section>` : ""}
+        <div class="card2"><h3>${s.id === "other" ? "Что ещё делаю" : "Что сделаю для вас"}</h3>
+          <ul class="checks">${s.includes.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>
+          ${fits.length ? `<p class="meta-line"><b>Подходит:</b> ${esc(fits.join(", "))}</p>` : ""}
+          ${s.stack ? `<p class="meta-line"><b>Стек:</b> ${esc(s.stack)}</p>` : ""}</div>
+        ${steps.length ? `<details class="how" id="pHow"><summary>Как это устроено, по шагам</summary>
+          <ol>${steps.map((st) => `<li><b>${esc(st.title)}</b><span>${esc(st.detail)}</span></li>`).join("")}</ol></details>` : ""}
         ${s.demo_url ? `<div class="card2"><a href="${esc(s.demo_url)}" target="_blank" rel="noopener">Открыть демо отдельно</a></div>` : ""}
       </div>`;
     $("pActions").innerHTML = `<button class="qr" id="pBack">Все направления</button><button class="qr primary" id="pTalk">Написать</button>`;
     $("pClose").addEventListener("click", closePanel);
     $("pBack").addEventListener("click", closePanel);
     $("pTalk").addEventListener("click", talk);
-    if (study) bindCaseStudy(initialView);
+    if (initialView === "case" && $("pHow")) $("pHow").open = true;
     if (demo) {
       resetDemo();
       $("demoReset").addEventListener("click", () => {
@@ -406,7 +381,6 @@ import { renderCaseStudy, renderCaseStudyLink } from "./demos/case-study.js";
     add(`<h2>Здравствуйте!${first ? ` Я ${esc(first)}` : ""}</h2>${esc(p.about)}
       ${(p.skills || []).length ? `<div class="skills">${p.skills.map((k) => `<span>${esc(k)}</span>`).join("")}</div>` : ""}
       ${p.location ? `<p class="hint">${esc(p.location)}</p>` : ""}`);
-    await say("Ниже — направления, в которых работаю. <strong>Откройте карточку</strong>: покажу, как это выглядит и что умею.");
     rail(data.solutions);
     opening = false;
     menu("Что ты делаешь");

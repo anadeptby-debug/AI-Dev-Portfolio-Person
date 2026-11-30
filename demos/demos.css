@@ -3,48 +3,6 @@
 .demo-heading h2{margin:0;font:700 14px/1.3 var(--body)}
 .demo-reset{min-height:34px;padding:4px 0;border:0;background:none;color:var(--link);cursor:pointer;font-size:13px}
 .demo-note{color:var(--hint);font-size:12px;margin:9px 2px 0}
-.solution-pair{min-width:0}
-.showing-case .hero .lead{display:none}
-.solution-switch{display:flex;gap:5px;padding:4px;margin-bottom:12px;width:fit-content;max-width:100%;
-  border:1px solid var(--line);border-radius:12px;background:var(--surface)}
-.solution-switch button{min-height:40px;padding:6px 12px;border:0;border-radius:8px;background:transparent;
-  color:var(--hint);font-size:14px;font-weight:600;cursor:pointer}
-.solution-switch button[aria-pressed=true]{background:color-mix(in srgb,var(--c3) 15%,var(--surface));color:var(--text)}
-.case-study{overflow:hidden;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:var(--shadow)}
-.case-hero{display:grid;gap:10px;padding:clamp(18px,4vw,32px);
-  background:color-mix(in srgb,var(--c1) 34%,#14232a);color:#fff}
-.case-hero h2{margin:0;max-width:23ch;font:700 clamp(24px,5vw,40px)/1.12 var(--body);letter-spacing:-.035em}
-.case-hero > p:last-child{max-width:57ch;color:#f0f4f5;font-size:15px}
-.case-label{color:#d2e4e9;font-size:13px;font-weight:600}
-.case-hero :focus-visible{outline-color:#d2e4e9}
-.case-content{display:grid;gap:16px;padding:clamp(14px,3.6vw,26px)}
-.case-content h3{margin:0 0 6px;font:700 17px/1.2 var(--body)}
-.case-context{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.case-context section{padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-.case-context p,.case-flow li span,.case-note{color:var(--hint)}
-.case-flow ol{list-style:none;margin:0;padding:0;
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.case-flow li{display:grid;align-content:start;gap:4px;padding:11px 10px;border:1px solid var(--line);
-  border-top:3px solid var(--c3);border-radius:10px}
-.case-flow li .case-step-number{display:grid;place-items:center;width:25px;height:25px;
-  margin-bottom:3px;border-radius:50%;background:color-mix(in srgb,var(--c3) 15%,var(--surface));color:var(--text);font-size:12px;font-weight:700}
-.case-flow li span,.case-note{font-size:13px}
-.case-proof{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:13px;
-  border-radius:12px;background:color-mix(in srgb,var(--c3) 12%,var(--surface))}
-.case-proof ul{margin:0;padding-inline-start:18px}
-.case-proof li+li{margin-top:4px}
-.case-try{justify-self:start;min-height:44px;padding:9px 12px;border:0;border-radius:9px;
-  background:color-mix(in srgb,var(--c3) 72%,#183139);
-  color:#fff;font-size:14px;font-weight:600;cursor:pointer}
-@media(max-width:540px){
-  .showing-case .hero{padding-block:12px}
-  .showing-case .panel-actions .qr{padding:11px 6px;font-size:13px}
-  .solution-switch{width:100%}
-  .solution-switch button{flex:1}
-  .case-context,.case-flow ol,.case-proof{grid-template-columns:1fr}
-  .case-flow li{grid-template-columns:25px minmax(0,1fr);column-gap:8px;border-top:1px solid var(--line);border-inline-start:3px solid var(--c3)}
-  .case-flow li .case-step-number{grid-row:span 2;margin:0}
-}
 .product{
   --brand:#235f9b;--brand-deep:#142945;--brand-ink:#fff;--brand-soft:color-mix(in srgb,var(--brand) 9%,var(--surface));
   --canvas:color-mix(in srgb,var(--brand) 3%,var(--bg));--rule:color-mix(in srgb,var(--hint) 20%,transparent);

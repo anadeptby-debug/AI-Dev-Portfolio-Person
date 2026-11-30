@@ -1,0 +1,24 @@
+# Сервер для демо портфолио: ИИ-ответы, цены Wildberries и два Telegram-бота.
+# Инструкция по запуску — api/README.md.
+name = "portfolio-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Откуда разрешены запросы к /api (адрес портфолио на GitHub Pages)
+ALLOWED_ORIGIN = "https://anadeptby-debug.github.io"
+# Модель для ИИ-демо (OpenRouter)
+AI_MODEL = "anthropic/claude-haiku-5.5"
+# Закрытый чат или канал, куда бот продаж выдаёт доступ (id вида -100…; бот — администратор)
+SHOP_CHAT_ID = ""
+# Артикулы Wildberries для ежедневного мониторинга, через запятую
+WB_ARTICLES = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "portfolio-api"
+database_id = "ВСТАВЬТЕ_ID_ПОСЛЕ_wrangler_d1_create"
+
+[triggers]
+# каждую минуту — напоминания и окончание доступа; в 06:00 UTC — снимок цен
+crons = ["* * * * *", "0 6 * * *"]

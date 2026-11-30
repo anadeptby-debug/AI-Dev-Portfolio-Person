@@ -2,13 +2,13 @@ import { clinic, sampleOrders } from "./data.js";
 import { workspace, action, primary, pill, heading, metric, empty, option, table, handle,
   csv, escape as e, date, timestamp, money, count, normalize } from "./ui.js";
 
-export function assistant(root, _signal, { caseButton = "" } = {}) {
+export function assistant(root, signal, { api = "" } = {}) {
   const app = workspace(root, "ai-assistant", {
     name: "ИИ-ассистент клиники", sections: { chat: "Чат", documents: "Документы", bookings: "Запись" },
     guide: (screen) => screen === "chat"
       ? (state.messages.length
-        ? "Теперь спросите «Есть рассрочка?» — этого нет в документах, и ассистент честно предложит позвать администратора."
-        : "<b>Шаг 1.</b> Нажмите любой вопрос. Ассистент отвечает только по документам клиники и показывает источник.")
+        ? "Спросите что-нибудь своими словами — или «Есть рассрочка?»: этого нет в документах, и ассистент честно позовёт администратора."
+        : "<b>Шаг 1.</b> Нажмите вопрос или напишите свой. Ассистент отвечает только по документам клиники и показывает источник.")
       : screen === "documents" ? "<b>Шаг 2.</b> Документы, по которым отвечает ассистент. Клиника обновляет их сама, без программиста."
         : "<b>Шаг 3.</b> Запись на приём: выберите услугу и свободное время.",
     initial: () => ({ messages: [], reservations: [], requests: [] })
@@ -17,13 +17,16 @@ export function assistant(root, _signal, { caseButton = "" } = {}) {
   const slots = ["Суббота, 11:00", "Суббота, 15:30", "Понедельник, 10:00", "Понедельник, 16:30"];
   let selectedDoc = null;
   let message = "";
-  const services = ["Профессиональная гигиена", "Первичная консультация"];
+  const services = ["Профессиональная гигиена", "Первичная консультация", "Лечение кариеса", "Отбеливание"];
+  let busy = false, aiMode = api ? "ai" : "local";
   const available = () => slots.filter((slot) => !state.reservations.some((entry) => entry.slot === slot));
 
   function exchange(entry, index) {
-    const replies = entry.documents.map((id) => clinic[id].text);
+    if (entry.kind === "pending") return `<div class="product-chat-turn"><p class="product-bubble user">${e(entry.question)}</p></div>`;
+    const replies = entry.ai ? [entry.reply] : entry.documents.map((id) => clinic[id].text);
     return `<div class="product-chat-turn"><p class="product-bubble user">${e(entry.question)}</p>
       <div class="product-bubble"><strong>Ассистент клиники</strong>${replies.length ? replies.map((text) => `<p>${e(text)}</p>`).join("") : `<p>${e(entry.reply)}</p>`}
+      ${entry.documents.length ? '<small class="product-muted">Источник:</small>' : ""}
       ${entry.documents.length ? `<div class="product-actions product-sources">${entry.documents.map((id) =>
         action(clinic[id].title, "document", { value: id })).join("")}</div>` : ""}
       ${entry.kind === "booking" ? `<p>${e(entry.slots?.length ? entry.slots.join(" · ") : "Посмотрите другие дни в расписании.")}</p>
@@ -52,20 +55,23 @@ export function assistant(root, _signal, { caseButton = "" } = {}) {
         ${state.requests.length ? `<section class="product-section"><h4>Обращения администратору</h4>${state.requests.map(({ id, question }) =>
           `<div class="product-row static"><span class="product-avatar">↳</span><span><strong>${e(question)}</strong><small>Обращение №${id}</small></span>${pill("В очереди", "amber")}</div>`).join("")}</section>` : ""}`;
     }
-    return `${heading("Ассистент клиники")}
+    return `${heading("Ассистент клиники", "", `<span class="ai-mode ${aiMode}">${aiMode === "ai" ? "Отвечает ИИ по документам" : "Простой режим: по ключевым словам"}</span>`)}
       <div class="product-chat" aria-live="polite">
-        ${state.messages.length ? state.messages.map(exchange).join("") : '<div class="product-bubble"><strong>Ассистент клиники</strong><p>Здравствуйте! Могу подсказать стоимость приёма, проверить расписание или помочь с записью.</p></div>'}</div>
-      <div class="product-actions">${["Сколько стоит чистка?", "Как вы работаете в субботу?", "Есть рассрочка?"].map((item) =>
+        ${state.messages.length ? state.messages.map(exchange).join("") : '<div class="product-bubble"><strong>Ассистент клиники</strong><p>Здравствуйте! Подскажу цены, расписание, как добраться, и запишу на приём.</p></div>'}
+        ${busy ? '<div class="product-bubble typing-bubble" aria-label="Ассистент печатает"><span></span><span></span><span></span></div>' : ""}</div>
+      <div class="product-actions">${["Сколько стоит чистка?", "Есть парковка?", "Болит зуб, что делать?", "Есть рассрочка?"].map((item) =>
         action(item, "suggest", { value: item })).join("")}</div>
       <form class="product-composer" data-form="ask"><label>Или свой вопрос<input name="question" required maxlength="180"
         placeholder="Можно записаться в субботу?" enterkeyhint="send"></label>${primary("Отправить")}</form>`;
   });
 
-  function showLatest() {
+  function showLatest(pending = false) {
     const chat = root.querySelector(".product-chat");
-    chat.scrollTop = chat.scrollHeight;
-    chat.lastElementChild.querySelector(".product-bubble:not(.user)").setAttribute("tabindex", "-1");
-    chat.lastElementChild.querySelector(".product-bubble:not(.user)").focus({ preventScroll: true });
+    if (!chat) return;
+    chat.scrollTo({ top: chat.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (pending) return;
+    const bubble = chat.lastElementChild?.querySelector?.(".product-bubble:not(.user)");
+    if (bubble) { bubble.setAttribute("tabindex", "-1"); bubble.focus({ preventScroll: true }); }
   }
   handle(root, {
     document(id) { selectedDoc = Number(id); app.view("documents", true); },
@@ -98,9 +104,45 @@ export function assistant(root, _signal, { caseButton = "" } = {}) {
       return;
     }
     const question = form.elements.question.value.trim();
-    if (!question) return;
+    if (!question || busy) return;
+    if (api && aiMode === "ai") return askAi(question);
+    answerLocally(question);
+  });
+
+  async function askAi(question) {
+    busy = true;
+    const history = state.messages.slice(-3).flatMap((m) => [{ role: "user", content: m.question }, { role: "assistant", content: m.reply || "" }]);
+    state.messages.push({ question, documents: [], kind: "pending", reply: "" });
+    app.view(); showLatest(true);
+    state.messages.pop();
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      signal.addEventListener("abort", () => controller.abort());
+      const response = await fetch(new URL("/api/ask", api), { method: "POST", signal: controller.signal,
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ demo: "clinic", question, history }) });
+      clearTimeout(timer);
+      if (!response.ok) throw new Error(String(response.status));
+      const result = await response.json();
+      const entry = { question, ai: true, reply: result.answer, kind: result.intent, documents: (result.sources || []).filter((i) => clinic[i]) };
+      if (entry.kind === "booking") entry.slots = available();
+      busy = false;
+      state.messages.push(entry);
+      state.messages = state.messages.slice(-20);
+      app.save();
+    } catch {
+      busy = false;
+      if (signal.aborted) return;
+      aiMode = "local";
+      answerLocally(question);
+      return;
+    }
+    if (!signal.aborted) { app.view(); showLatest(); }
+  }
+
+  function answerLocally(question) {
     const input = normalize(question);
-    const unlisted = /рассроч|страхов|скидк|гаранти|имплант|удален|лечен|отбел/.test(input);
+    const unlisted = /рассроч|страхов|дмс|скидк|гаранти|имплант|удален|брекет/.test(input);
     const booking = /запис|брон/.test(input);
     const documents = unlisted ? [] : clinic.flatMap((document, id) =>
       document.terms.some((term) => input.includes(term)) ? [id] : []);
@@ -116,7 +158,7 @@ export function assistant(root, _signal, { caseButton = "" } = {}) {
     state.messages.push(entry);
     state.messages = state.messages.slice(-20);
     app.save(); app.view(); showLatest();
-  });
+  }
   const chat = root.querySelector(".product-chat");
   chat.scrollTop = chat.scrollHeight;
 }

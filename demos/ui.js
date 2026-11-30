@@ -8,7 +8,7 @@ export const normalize = (value) => value.toLowerCase().replaceAll("ё", "е").t
 export const date = (value) => new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium" }).format(new Date(value));
 export const timestamp = () => new Date().toISOString();
 
-const storageKey = (id) => "portfolio-demo-v3:" + id;
+const storageKey = (id) => "portfolio-demo-v4:" + id;
 export function clearDemo(id) {
   try { localStorage.removeItem(storageKey(id)); } catch {}
 }

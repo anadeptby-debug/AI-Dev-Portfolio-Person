@@ -147,6 +147,15 @@ p{margin:0}
 .sec{display:flex;flex-direction:column;gap:10px;min-width:0}
 .sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .sec-title{margin:0;font:600 20px/1.2 var(--body);letter-spacing:-.01em}
+.bot-card{display:grid;gap:10px;padding:16px;border-radius:20px;background:var(--surface);box-shadow:var(--shadow)}
+.bot-head{display:flex;gap:12px;align-items:center}
+.bot-ava{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;flex:none;background:var(--c3);color:#fff;font-weight:600;font-size:18px}
+.bot-head h3{margin:0;font:600 17px/1.25 var(--body)}
+.bot-head span{color:var(--hint);font-size:14px}
+.bot-card p{color:var(--text);font-size:15px;line-height:1.5}
+.bot-card ol{margin:0;padding-left:20px;display:grid;gap:6px;color:var(--text);font-size:15px}
+.bot-card ol::before{content:"Что попробовать";display:block;margin:0 0 2px -20px;color:var(--hint);font-size:14px;font-weight:600}
+.bot-open{width:100%;padding:13px!important;border:0;border-radius:12px;background:var(--c3)!important;color:#fff!important;cursor:pointer}
 .sec-sub{margin:-4px 0 2px;color:var(--hint);font-size:14px;line-height:1.45}
 .demo-frame{padding:12px;border-radius:22px;background:color-mix(in srgb,var(--c3) 7%,var(--bg));
   border:1px solid color-mix(in srgb,var(--c3) 24%,transparent)}
@@ -308,7 +317,7 @@ import { clearDemo, mountDemo } from "./demos/index.js";
     demoSession = new AbortController();
     const body = document.createElement("div");
     $("demoMount").replaceChildren(body);
-    mountDemo(current.id, body, demoSession.signal, { caseButton: "" });
+    mountDemo(current.id, body, demoSession.signal, { api: data.api || "" });
     if (restoreFocus) $("demoReset").focus({ preventScroll: true });
   }
 
@@ -318,7 +327,8 @@ import { clearDemo, mountDemo } from "./demos/index.js";
     current = s;
     panelTrigger = trigger || Array.from(document.querySelectorAll("[data-sol]")).find((card) => card.dataset.sol === id);
     const fits = (s.fit || "").split(/,\s*/).filter(Boolean);
-    const demo = s.demo?.kind === "demo" ? s.demo : null;
+    const bots = (s.bots || []).filter((b) => b.username);
+    const demo = !bots.length && s.demo?.kind === "demo" ? s.demo : null;
     const steps = s.caseStudy?.steps || [];
     const panel = $("panel");
     panel.className = "panel p-" + s.id;
@@ -335,6 +345,12 @@ import { clearDemo, mountDemo } from "./demos/index.js";
           ${demo.what ? `<p class="sec-sub">${esc(demo.what)}</p>` : ""}
           <div class="demo-frame"><div id="demoMount"></div></div>
           <p class="demo-note">${esc(demo.note)}</p></section>` : ""}
+        ${bots.length ? `<section class="sec" aria-labelledby="botsTitle"><h2 class="sec-title" id="botsTitle">Попробуйте в Telegram</h2>
+          <p class="sec-sub">Это настоящие боты: всё происходит в Telegram, как у ваших клиентов.</p>
+          ${bots.map((b) => `<article class="bot-card"><div class="bot-head"><span class="bot-ava" aria-hidden="true">${esc(b.title[0])}</span>
+            <div><h3>${esc(b.title)}</h3><span>@${esc(b.username)}</span></div></div><p>${esc(b.what)}</p>
+            <ol>${(b.try || []).map((t) => `<li>${esc(t)}</li>`).join("")}</ol>
+            <button type="button" class="qr primary bot-open" data-bot="${esc(b.username)}">Открыть в Telegram</button></article>`).join("")}</section>` : ""}
         <section class="sec"><h2 class="sec-title">${s.id === "other" ? "Что ещё делаю" : "Что сделаю для вас"}</h2>
         <div class="card2"><ul class="checks">${s.includes.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>
           ${fits.length ? `<p class="meta-line"><b>Подходит:</b> ${esc(fits.join(", "))}</p>` : ""}
@@ -347,6 +363,10 @@ import { clearDemo, mountDemo } from "./demos/index.js";
     $("pClose").addEventListener("click", closePanel);
     $("pBack").addEventListener("click", closePanel);
     $("pTalk").addEventListener("click", talk);
+    $("pScroll").querySelectorAll("[data-bot]").forEach((button) => button.addEventListener("click", () => {
+      const link = "https://t.me/" + encodeURIComponent(button.dataset.bot) + "?start=portfolio";
+      if (tg) tg.openTelegramLink(link); else window.open(link, "_blank");
+    }));
     if (initialView === "case" && $("pHow")) $("pHow").open = true;
     if (demo) {
       resetDemo();

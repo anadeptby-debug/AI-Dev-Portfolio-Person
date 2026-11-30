@@ -47,7 +47,7 @@
 ## Публикация на GitHub Pages
 
 1. Репозиторий → Settings → Pages → Source: «Deploy from a branch», ветка `main`, папка `/ (root)`.
-2. Через минуту страница будет по адресу `https://anadeptby-debug.github.io/portfolio-person/`.
+2. Через минуту страница будет по адресу `https://anadeptby-debug.github.io/AI-Dev-Portfolio-Person/`.
 
 Подойдёт любой статический HTTPS-хостинг, где можно выложить `index.html`, `portfolio.json` и папку `demos/`.
 

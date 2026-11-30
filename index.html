@@ -2,12 +2,13 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Портфолио</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="demos/demos.css" rel="stylesheet">
 <style>
 :root{
   --bg:var(--tg-theme-secondary-bg-color,#eceff4);
@@ -85,10 +86,6 @@ p{margin:0}
 .cover .event.tilt-r{transform:rotate(2.5deg)}
 .cover .event .ok{color:#1f9d55}.cover .event .down{color:#d64545}
 .p-other .cover .event{background:#1b1d22;color:#fff}.p-other .cover .event small{color:#a5abb6}
-.chip{position:absolute;top:12px;left:12px;z-index:1;display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;
-  padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.88);color:#3b4250}
-.chip i{width:7px;height:7px;border-radius:50%;background:#e2a400}
-.chip.ready i{background:#1f9d55}
 .meta{flex:1;display:flex;flex-direction:column;padding:14px 16px 16px;min-height:0}
 .kicker{font-size:12px;font-weight:600;color:var(--c3k,var(--accent));margin-bottom:4px}
 .meta b{font:600 17px/1.25 var(--body);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -112,44 +109,7 @@ p{margin:0}
   :root:not(.tg) .p-marketplace-parser{--c3k:#f2b01e}:root:not(.tg) .p-crm-integration{--c3k:#3fca95}:root:not(.tg) .p-ai-1c{--c3k:#ff7a66}
   :root:not(.tg) .p-website{--c3k:#a9b4c4}:root:not(.tg) .p-other{--c3k:#bdb7aa}
   :root:not(.tg) .p-website .cover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}}
-.tg .card .kicker,.tg .content .kicker{color:var(--hint)}
-
-/* мини-экраны (макеты) */
-.mock{display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:1.35}
-.mock .msg{max-width:84%;padding:6px 10px;border-radius:13px;background:var(--surface);border-bottom-left-radius:4px;box-shadow:0 1px 1px rgba(0,0,0,.06)}
-.mock .msg.me{align-self:flex-end;background:var(--accent);color:var(--on-accent);border-radius:13px;border-bottom-right-radius:4px}
-.mock .msg small{display:block;font-size:10.5px;opacity:.7;margin-top:2px}
-.mock .ticket{background:var(--surface);border-radius:12px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.mock .ticket b{font-weight:600}
-.mock .pill{background:var(--c3);color:var(--on-accent);border-radius:999px;padding:4px 10px;font-weight:700;white-space:nowrap}
-.mock .ok{color:#1f9d55;font-weight:600}
-.mock .sheet{background:var(--surface);border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums}
-.mock .row{display:grid;grid-template-columns:1fr auto auto;gap:8px;padding:5px 10px;border-top:1px solid var(--line)}
-.mock .row:first-child{border-top:0;color:var(--hint);font-size:10.5px}
-.mock .row .up{color:#1f9d55}.mock .row .down{color:#d64545}
-.mock .flow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
-.mock .box{background:var(--surface);border-radius:11px;padding:7px 9px}
-.mock .box small{display:block;color:var(--hint);font-size:10.5px}
-.mock .arrow{width:20px;height:2px;background:var(--c3);position:relative}
-.mock .arrow::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:6px solid var(--c3);border-right:0}
-.mock .notice{background:var(--surface);border-radius:11px;padding:6px 9px;display:flex;gap:7px;align-items:center}
-.mock .dot{width:7px;height:7px;border-radius:50%;background:#1f9d55;flex:none}
-.mock .answer{background:var(--surface);border-radius:12px;padding:8px 10px}
-.mock .answer .num{font:700 20px/1.1 var(--body);color:var(--c3)}
-.mock .answer small{color:var(--hint);font-size:10.5px;display:block;margin-top:2px}
-.mock .browser{background:var(--surface);border-radius:11px;overflow:hidden}
-.mock .bar{display:flex;gap:4px;align-items:center;padding:6px 9px;border-bottom:1px solid var(--line)}
-.mock .bar i{width:6px;height:6px;border-radius:50%;background:var(--line)}
-.mock .bar span{margin-left:6px;flex:1;height:12px;border-radius:6px;background:rgba(0,0,0,.05)}
-.mock .page{padding:10px;display:grid;grid-template-columns:1.3fr 1fr;gap:8px;align-items:center}
-.mock .page h4{margin:0;font:700 12px/1.2 var(--body)}
-.mock .page .lines span{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:5px}
-.mock .page .lines span:last-child{width:60%}
-.mock .page .cta{background:var(--c3);color:#fff;border-radius:7px;padding:6px;text-align:center;font-weight:600;font-size:11px}
-
-/* облако тегов для «И многое другое» */
-.mock .tags{display:flex;flex-wrap:wrap;gap:6px}
-.mock .tags span{background:var(--surface);border-radius:8px;padding:6px 9px;font-weight:500;box-shadow:0 1px 1px rgba(0,0,0,.05)}
+.tg .card .kicker{color:var(--hint)}
 
 /* кнопки внизу */
 /* клавиатура бота, как в Telegram: сплошная панель с клавишами */
@@ -164,21 +124,23 @@ p{margin:0}
 /* панель решения */
 .shade{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s}
 .panel{position:fixed;left:0;right:0;bottom:0;z-index:9;height:94vh;max-width:680px;margin:0 auto;background:var(--bg);
-  border-radius:24px 24px 0 0;transform:translateY(102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden}
-.panel.open{transform:none}.shade.open{opacity:1;pointer-events:auto}
-.panel-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:20px}
-.hero{position:relative;padding:54px 18px 22px;background:var(--c1);
-  --surface:#ffffff;--text:#1d2026;--hint:#666d79;--accent:#2b2f38;--on-accent:#fff;--line:rgba(0,0,0,.08);color:var(--text)}
-.hero .mock{max-width:420px;margin:0 auto;font-size:13.5px}
-.hero .close{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:#222;font-size:20px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.hero .chip{top:14px;left:14px}
-.hero .grip{position:absolute;top:7px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:rgba(255,255,255,.45)}
-.hero .cap{margin-top:12px;text-align:center;color:rgba(255,255,255,.85);font-size:12.5px}
-.p-marketplace-parser .hero .cap,.p-other .hero .cap{color:rgba(0,0,0,.6)}
-.content{padding:20px 18px 0;display:flex;flex-direction:column;gap:14px}
-.content .kicker{color:var(--c3k);font-size:13px;margin:0}
-.content h1{font:700 25px/1.2 var(--body);margin:2px 0 0}
-.content .lead{color:var(--hint);font-size:15px;margin-top:6px}
+  height:min(94dvh,calc(var(--tg-viewport-height,100dvh) - 6px));
+  border-radius:24px 24px 0 0;transform:translateY(102%);visibility:hidden;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s;display:flex;flex-direction:column;overflow:hidden}
+.panel.open{transform:none;visibility:visible;transition-delay:0s}
+.shade.open{opacity:1;pointer-events:auto}
+.panel-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding-bottom:calc(20px + max(env(safe-area-inset-bottom),var(--tg-content-safe-area-inset-bottom,0px)))}
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:20px 64px 18px 18px;
+  background:color-mix(in srgb,var(--c1) 13%,var(--surface));border-top:4px solid var(--c1)}
+.hero .art{position:absolute;z-index:-1;top:-58px;right:-22px;width:200px;height:200px;color:var(--c2);opacity:.15;pointer-events:none}
+.hero .close{position:absolute;top:9px;right:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
+  background:var(--surface);color:var(--text);font-size:24px;line-height:1;cursor:pointer}
+.hero .kicker{color:var(--hint);font-size:13px;margin:0}
+.hero h1{font:700 clamp(22px,5.5vw,29px)/1.2 var(--body);margin:4px 0 0;overflow-wrap:anywhere}
+.hero .lead{color:var(--text);font-size:14px;margin-top:7px}
+.content{padding:14px 18px 0;display:flex;flex-direction:column;gap:14px}
+@media(max-width:420px){.content{padding-inline:12px}}
 .card2{background:var(--surface);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
 .card2 h3{font:600 13px/1.3 var(--body);color:var(--hint);margin:0 0 10px}
 .stack{font-size:15px}
@@ -188,16 +150,6 @@ p{margin:0}
   background:var(--c3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/14px no-repeat}
 .fits{display:flex;flex-wrap:wrap;gap:8px}
 .fits span{padding:6px 12px;border-radius:999px;background:var(--bg);font-size:14px;font-weight:500}
-.demo-note{color:var(--hint);font-size:13px}
-/* интерактивный пример */
-.try{display:flex;flex-direction:column;gap:8px}
-.try .log{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:16px;background:color-mix(in srgb,var(--c3) 8%,var(--bg));min-height:120px}
-.try .m{max-width:86%;padding:8px 12px;border-radius:15px;background:var(--surface);border-bottom-left-radius:4px;font-size:14.5px;box-shadow:var(--shadow)}
-.try .m.u{align-self:flex-end;background:var(--c3);color:#fff;border-radius:15px;border-bottom-right-radius:4px}
-.try .m small{display:block;color:var(--hint);font-size:11.5px;margin-top:3px}
-.try .qs{display:flex;flex-wrap:wrap;gap:6px}
-.try .qs button{border:1.5px solid color-mix(in srgb,var(--c3) 50%,transparent);background:var(--surface);color:var(--c3k);border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:600;cursor:pointer}
-.try .qs button:disabled{opacity:.4;cursor:default}
 .panel-actions{flex:none;padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;background:var(--bg);box-shadow:0 -1px 0 var(--line)}
 .panel-actions .qr{flex:1;text-align:center;padding:13px}
 .panel-actions .qr.primary{background:var(--c3);color:#fff}
@@ -218,11 +170,13 @@ p{margin:0}
 <ol class="chat" id="chat" aria-live="polite"></ol>
 <nav class="replies" aria-label="Варианты ответа"><div id="replies"></div></nav>
 <div class="shade" id="shade"></div>
-<section class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+<section class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="pTitle" inert>
   <div class="panel-scroll" id="pScroll"></div>
   <div class="panel-actions" id="pActions"></div>
 </section>
-<script>
+<script type="module">
+import { mountDemo } from "./demos/index.js";
+
 (function () {
   const W = window.Telegram && window.Telegram.WebApp;
   const tg = W && W.platform && W.platform !== "unknown" ? W : null;
@@ -232,43 +186,7 @@ p{margin:0}
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const sleep = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
   const haptic = () => { try { tg && tg.HapticFeedback.selectionChanged(); } catch (e) {} };
-  let data = null, busy = false, opening = true, current = null;
-
-  const MOCKS = {
-    "ai-assistant": `
-      <div class="msg me">Сколько стоит чистка зубов и можно ли в субботу?<small>Клиент</small></div>
-      <div class="msg bot">Профессиональная гигиена — 4 500 ₽. В субботу есть окна в 11:00 и 15:30. Записать вас?<small>Ассистент, по прайсу клиники</small></div>
-      <div class="msg me">Да, на 11:00</div>`,
-    "telegram-bot": `
-      <div class="ticket"><div><b>Тариф «Месяц»</b><br><span style="color:var(--hint)">Доступ в закрытый канал</span></div><span class="pill">990 ₽</span></div>
-      <div class="ticket"><span>Оплата прошла</span><span class="ok">Готово</span></div>
-      <div class="msg bot">Вот ваша ссылка в канал. Напомню за 3 дня до окончания.</div>`,
-    "marketplace-parser": `
-      <div class="sheet">
-        <div class="row"><span>Товар</span><span>Цена</span><span>За сутки</span></div>
-        <div class="row"><span>Кофемолка, конкурент A</span><span>3 490</span><span class="down">−210</span></div>
-        <div class="row"><span>Кофемолка, конкурент B</span><span>3 750</span><span class="up">+150</span></div>
-        <div class="row"><span>Ваша кофемолка</span><span>3 690</span><span>0</span></div>
-      </div>`,
-    "crm-integration": `
-      <div class="flow">
-        <div class="box"><small>Заявка с сайта</small>Анна, +7 9••, «нужна кухня»</div>
-        <div class="arrow" aria-hidden="true"></div>
-        <div class="box"><small>Сделка в CRM</small>Новая, источник: реклама</div>
-      </div>
-      <div class="notice"><span class="dot" aria-hidden="true"></span>Менеджеру в Telegram: новая заявка, ответить до 10 минут</div>`,
-    "ai-1c": `
-      <div class="msg me">Сколько отгрузили «Ромашке» в октябре?</div>
-      <div class="answer"><div class="num">412 800 ₽</div>17 отгрузок, на 12% больше сентября<small>Источник: отчёт «Продажи» в 1С</small></div>`,
-    "other": `
-      <div class="tags"><span>Веб-приложения</span><span>Интеграции по API</span><span>Скрипты</span><span>Личные кабинеты</span>
-        <span>Доработка кода</span><span>Docker и серверы</span><span>Mini Apps</span><span>Отчёты и дашборды</span></div>`,
-    "website": `
-      <div class="browser"><div class="bar" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
-        <div class="page"><div><h4>Ремонт квартир под ключ</h4><div class="lines" aria-hidden="true"><span></span><span></span></div></div><div class="cta">Рассчитать смету</div></div>
-      </div>
-      <div class="notice"><span class="dot" aria-hidden="true"></span>Заявка ушла в CRM и в Telegram</div>`,
-  };
+  let data = null, busy = false, opening = true, current = null, panelTrigger = null, demoSession = null;
 
   // Обложки-постеры: крупная фигура по теме и одна «карточка-событие» результата
   const ART = {
@@ -289,8 +207,8 @@ p{margin:0}
     "website": '<div class="event tilt-r"><small>Сайт</small><b>Новая заявка</b>ушла в CRM и в Telegram</div>',
     "other": '<div class="event"><small>И ещё</small><b>API, скрипты, кабинеты</b>и многое другое</div>',
   };
-  const cover = (id) => `<div class="cover" aria-hidden="true"><svg class="art" viewBox="0 0 240 240">${ART[id] || ""}</svg>${EVENT[id] || ""}</div>`;
-  const mock = (id) => MOCKS[id] ? `<div class="mock" aria-hidden="true">${MOCKS[id]}</div>` : "";
+  const art = (id) => `<svg class="art" viewBox="0 0 240 240" aria-hidden="true">${ART[id] || ""}</svg>`;
+  const cover = (id) => `<div class="cover" aria-hidden="true">${art(id)}${EVENT[id] || ""}</div>`;
 
   // ---------- переписка ----------
   function add(html, cls = "") {
@@ -338,7 +256,7 @@ p{margin:0}
         <button class="card p-${esc(s.id)}" data-sol="${esc(s.id)}" aria-label="${esc(s.title)}">
           ${cover(s.id)}
           <div class="meta"><span class="kicker">${esc(s.category || "")}</span><b>${esc(s.title)}</b>
-            <span class="desc">${esc(s.short)}</span><span class="more">Посмотреть</span></div>
+            <span class="desc">${esc(s.short)}</span><span class="more">${s.demo ? "Описание и демо" : "Посмотреть"}</span></div>
         </button>`).join("")}</div>
       <div class="dots" aria-hidden="true">${items.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>`, "full");
     const r = li.querySelector(".rail"), dots = li.querySelectorAll(".dots i"), [prev, next] = li.querySelectorAll(".arrows button");
@@ -351,72 +269,92 @@ p{margin:0}
     };
     r.addEventListener("scroll", () => requestAnimationFrame(sync), { passive: true });
     li.querySelectorAll(".arrows button").forEach((b) => b.addEventListener("click", () => r.scrollBy({ left: step() * +b.dataset.dir, behavior: reduce ? "auto" : "smooth" })));
-    li.querySelectorAll("[data-sol]").forEach((b) => b.addEventListener("click", () => { haptic(); openPanel(b.dataset.sol); }));
+    li.querySelectorAll("[data-sol]").forEach((b) => b.addEventListener("click", () => { haptic(); openPanel(b.dataset.sol, b); }));
     sync();
   }
 
   // ---------- панель решения ----------
-  function openPanel(id) {
-    const s = (data.solutions || []).find((x) => x.id === id);
+  const background = [$("top"), $("chat"), $("replies").parentElement];
+
+  function resetDemo(restoreFocus = false) {
+    demoSession?.abort();
+    demoSession = new AbortController();
+    const body = document.createElement("div");
+    body.className = "demo-body";
+    $("demoMount").replaceChildren(body);
+    mountDemo(current.id, body, demoSession.signal);
+    if (restoreFocus) $("demoReset").focus({ preventScroll: true });
+  }
+
+  function openPanel(id, trigger) {
+    const s = (data.solutions || []).find((item) => item.id === id);
     if (!s) return;
     current = s;
+    panelTrigger = trigger || Array.from(document.querySelectorAll("[data-sol]")).find((card) => card.dataset.sol === id);
     const fits = (s.fit || "").split(/,\s*/).filter(Boolean);
-    $("panel").className = "panel p-" + s.id;
+    const demo = s.demo?.kind === "demo" ? s.demo : null;
+    const panel = $("panel");
+    panel.className = "panel p-" + s.id;
     $("pScroll").innerHTML = `
-      <div class="hero"><div class="grip" aria-hidden="true"></div>
+      <header class="hero">${art(s.id)}
         <button class="close" id="pClose" aria-label="Закрыть">×</button>
-        ${mock(s.id)}<p class="cap">${s.id === "other" ? "Ещё направления" : "Пример интерфейса"}</p></div>
+        <p class="kicker">${esc(s.category || "")}</p><h1 id="pTitle">${esc(s.title)}</h1>
+        <p class="lead">${esc(s.short)}</p></header>
       <div class="content">
-        <div><p class="kicker">${esc(s.category || "")}</p><h1 id="pTitle">${esc(s.title)}</h1><p class="lead">${esc(s.id === "other" ? s.pain : s.short)}</p></div>
-        ${s.example ? tryBlock(s.example) : ""}
-        <div class="card2"><h3>${s.id === "other" ? "Что ещё делаю" : "Что умею в этом направлении"}</h3><ul class="checks">${s.includes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>
-        ${fits.length ? `<div class="card2"><h3>Где пригодится</h3><div class="fits">${fits.map((f) => `<span>${esc(f.charAt(0).toUpperCase() + f.slice(1))}</span>`).join("")}</div></div>` : ""}
+        ${demo ? `<section class="demo-card" aria-labelledby="demoTitle">
+          <div class="demo-heading"><h2 id="demoTitle">${esc(demo.title)}</h2>
+          <button type="button" class="demo-reset" id="demoReset">Сначала</button></div>
+          <p class="demo-note">${esc(demo.note)}</p><div id="demoMount"></div></section>` : ""}
+        ${s.pain && s.id !== "other" ? `<div class="card2"><h3>Какую задачу решает</h3><p>${esc(s.pain)}</p></div>` : ""}
+        <div class="card2"><h3>${s.id === "other" ? "Что ещё делаю" : "Что умею в этом направлении"}</h3><ul class="checks">${s.includes.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></div>
+        ${fits.length ? `<div class="card2"><h3>Где пригодится</h3><div class="fits">${fits.map((fit) => `<span>${esc(fit.charAt(0).toUpperCase() + fit.slice(1))}</span>`).join("")}</div></div>` : ""}
         ${s.stack ? `<div class="card2"><h3>Стек</h3><p class="stack">${esc(s.stack)}</p></div>` : ""}
-        ${s.demo_url ? `<div class="card2"><a href="${esc(s.demo_url)}" target="_blank" rel="noopener">Открыть демо</a></div>`
-          : s.id === "other" ? "" : `<p class="demo-note">Работающее демо по этому направлению скоро появится здесь.</p>`}
+        ${s.demo_url ? `<div class="card2"><a href="${esc(s.demo_url)}" target="_blank" rel="noopener">Открыть демо отдельно</a></div>` : ""}
       </div>`;
     $("pActions").innerHTML = `<button class="qr" id="pBack">Все направления</button><button class="qr primary" id="pTalk">Написать</button>`;
     $("pClose").addEventListener("click", closePanel);
     $("pBack").addEventListener("click", closePanel);
     $("pTalk").addEventListener("click", talk);
-    if (s.example) bindTry(s.example);
+    if (demo) {
+      resetDemo();
+      $("demoReset").addEventListener("click", () => resetDemo(true));
+    }
     $("pScroll").scrollTop = 0;
-    $("panel").classList.add("open"); $("shade").classList.add("open");
+    panel.inert = false;
+    panel.classList.add("open");
+    $("shade").classList.add("open");
+    background.forEach((element) => { element.inert = true; });
     document.body.style.overflow = "hidden";
     if (tg) { tg.BackButton.show(); tg.MainButton.setText("Написать"); tg.MainButton.show(); }
-    setTimeout(() => $("pClose").focus({ preventScroll: true }), 50);
+    $("pClose").focus({ preventScroll: true });
   }
   function talk() { if (current) openChat(current.id === "other" ? "Здравствуйте! У меня задача: " : `Здравствуйте! Посмотрел «${current.title}» в портфолио. Моя задача: `); }
   function closePanel() {
-    $("panel").classList.remove("open"); $("shade").classList.remove("open");
-    document.body.style.overflow = ""; current = null;
+    if (!current) return;
+    demoSession?.abort();
+    demoSession = null;
+    const panel = $("panel");
+    panel.classList.remove("open");
+    panel.inert = true;
+    $("shade").classList.remove("open");
+    background.forEach((element) => { element.inert = false; });
+    document.body.style.overflow = "";
+    current = null;
     if (tg) { tg.BackButton.hide(); tg.MainButton.hide(); }
+    panelTrigger?.focus({ preventScroll: true });
+    panelTrigger = null;
   }
   $("shade").addEventListener("click", closePanel);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && current) closePanel(); });
-
-  // интерактивный пример (ответы заготовлены — это подписано)
-  function tryBlock(ex) {
-    return `<div class="card2"><h3>${esc(ex.title)}</h3><div class="try">
-      <div class="log" id="tLog" aria-live="polite"><div class="m">${esc(ex.greeting)}</div></div>
-      <div class="qs" id="tQs">${ex.qa.map((x, i) => `<button data-q="${i}">${esc(x.q)}</button>`).join("")}</div>
-      <p class="demo-note">${esc(ex.note)}</p></div></div>`;
-  }
-  function bindTry(ex) {
-    const log = $("tLog");
-    $("tQs").querySelectorAll("button").forEach((b) => b.addEventListener("click", async () => {
-      const x = ex.qa[+b.dataset.q];
-      b.disabled = true; haptic();
-      log.insertAdjacentHTML("beforeend", `<div class="m u">${esc(x.q)}</div>`);
-      log.insertAdjacentHTML("beforeend", `<div class="m" data-t><span class="typing"><i></i><i></i><i></i></span></div>`);
-      log.lastElementChild.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
-      await sleep(600);
-      const t = log.querySelector("[data-t]"); if (!t) return;
-      t.removeAttribute("data-t");
-      t.innerHTML = `${esc(x.a)}<small>${esc(x.src)}</small>`;
-      t.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
-    }));
-  }
+  document.addEventListener("keydown", (event) => {
+    if (!current) return;
+    if (event.key === "Escape") closePanel();
+    if (event.key !== "Tab") return;
+    const controls = Array.from($("panel").querySelectorAll("button, a[href], input, select, summary"))
+      .filter((element) => !element.disabled && element.getClientRects().length && !element.closest("[hidden]"));
+    const first = controls[0], last = controls.at(-1);
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
 
   // ---------- сценарии ----------
   async function intro() {

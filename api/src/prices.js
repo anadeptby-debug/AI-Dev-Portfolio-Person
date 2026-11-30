@@ -5,11 +5,22 @@ const today = () => new Date().toISOString().slice(0, 10);
 export async function fetchWb(articles) {
   const ids = articles.map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 20);
   if (!ids.length) return [];
-  const url = `https://card.wb.ru/cards/v2/detail?appType=1&curr=rub&dest=-1257786&spp=30&nm=${ids.join(";")}`;
-  const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0", accept: "application/json" }, cf: { cacheTtl: 300 } });
-  if (!response.ok) throw new Error(`wb ${response.status}`);
+  // Wildberries периодически меняет версию API карточек — пробуем новую, потом старую
+  const query = `appType=1&curr=rub&dest=-1257786&spp=30&hide_dtype=13&lang=ru&nm=${ids.join(";")}`;
+  let response, lastError = "";
+  for (const version of ["v4", "v2"]) {
+    response = await fetch(`https://card.wb.ru/cards/${version}/detail?${query}`, {
+      headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36",
+        accept: "application/json", origin: "https://www.wildberries.ru", referer: "https://www.wildberries.ru/" },
+      cf: { cacheTtl: 300 }
+    }).catch((error) => ({ ok: false, status: 0, statusText: error.message }));
+    if (response.ok) break;
+    lastError = `wb ${version} ${response.status} ${response.statusText || ""}`.trim();
+  }
+  if (!response.ok) throw new Error(lastError);
   const data = await response.json();
   const products = data?.data?.products || data?.products || [];
+  if (!products.length) throw new Error("wb: пустой ответ");
   return products.map((p) => {
     const size = (p.sizes || []).find((s) => s.price) || {};
     const kop = size.price?.product ?? size.price?.total ?? p.salePriceU ?? 0;

@@ -38,3 +38,5 @@ CREATE TABLE IF NOT EXISTS prices (
   nm INTEGER NOT NULL, day TEXT NOT NULL, name TEXT, brand TEXT, price INTEGER, qty INTEGER, rating REAL, feedbacks INTEGER,
   PRIMARY KEY (nm, day)
 );
+-- бот портфолио: какое пересланное владельцу сообщение от какого клиента (чтобы ответ ушёл клиенту)
+CREATE TABLE IF NOT EXISTS relay (owner_msg_id INTEGER PRIMARY KEY, client_chat_id INTEGER NOT NULL, at INTEGER NOT NULL);

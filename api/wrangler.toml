@@ -7,12 +7,25 @@ compatibility_date = "2026-11-01"
 [vars]
 # Откуда разрешены запросы к /api (адрес портфолио на GitHub Pages)
 ALLOWED_ORIGIN = "https://anadeptby-debug.github.io"
-# Модель для ИИ-демо (OpenRouter)
+# Какая модель отвечает в ИИ-демо: "workers" — бесплатный Workers AI в Cloudflare (10 000 «нейронов» в сутки,
+# это примерно 200–300 ответов), "openrouter" — Claude через OpenRouter (платно, по ключу). Если первая не
+# ответила, сервер пробует вторую (если для неё есть ключ).
+AI_PROVIDER = "workers"
+WORKERS_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 AI_MODEL = "anthropic/claude-haiku-5.5"
+# Бот портфолио: адрес Mini App, ваш числовой id в Telegram (узнать у @userinfobot), имя и username
+PORTFOLIO_URL = "https://anadeptby-debug.github.io/AI-Dev-Portfolio-Person/"
+OWNER_CHAT_ID = ""
+OWNER_NAME = "Матвей"
+OWNER_USERNAME = "whoismatvei"
 # Закрытый чат или канал, куда бот продаж выдаёт доступ (id вида -100…; бот — администратор)
 SHOP_CHAT_ID = ""
 # Артикулы Wildberries для ежедневного мониторинга, через запятую
-WB_ARTICLES = ""
+WB_ARTICLES = "133394129,320854074,176504826,193497801,450003350,180538288,676377489,97455210,291341472,738160445"
+
+# Бесплатный ИИ Cloudflare
+[ai]
+binding = "AI"
 
 [[d1_databases]]
 binding = "DB"

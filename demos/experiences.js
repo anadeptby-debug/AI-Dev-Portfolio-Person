@@ -65,12 +65,14 @@ export function assistant(root, signal, { api = "" } = {}) {
         placeholder="Можно записаться в субботу?" enterkeyhint="send"></label>${primary("Отправить")}</form>`;
   });
 
+  // Переписка растёт вместе с карточкой (её листают как обычную страницу); новый ответ плавно показываем
   function showLatest(pending = false) {
     const chat = root.querySelector(".product-chat");
     if (!chat) return;
-    chat.scrollTo({ top: chat.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const last = chat.lastElementChild;
+    last?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     if (pending) return;
-    const bubble = chat.lastElementChild?.querySelector?.(".product-bubble:not(.user)");
+    const bubble = last?.querySelector?.(".product-bubble:not(.user)");
     if (bubble) { bubble.setAttribute("tabindex", "-1"); bubble.focus({ preventScroll: true }); }
   }
   handle(root, {
@@ -159,8 +161,6 @@ export function assistant(root, signal, { api = "" } = {}) {
     state.messages = state.messages.slice(-20);
     app.save(); app.view(); showLatest();
   }
-  const chat = root.querySelector(".product-chat");
-  chat.scrollTop = chat.scrollHeight;
 }
 
 const plans = {
@@ -219,109 +219,141 @@ export function bot(root, _signal, { caseButton = "" } = {}) {
 
 // ---------- Сайт: интернет-магазин обжарки кофе ----------
 const coffee = [
-  { id: "eth", name: "Эфиопия Сидамо", taste: "ягоды, жасмин", roast: "light", price: 890, color: "#c98a5a" },
-  { id: "ken", name: "Кения АА", taste: "смородина, цитрус", roast: "light", price: 990, color: "#b5654a" },
-  { id: "col", name: "Колумбия Супремо", taste: "карамель, орех", roast: "medium", price: 790, color: "#8b5a3c" },
-  { id: "bra", name: "Бразилия Сантос", taste: "шоколад, орех", roast: "medium", price: 690, color: "#6b4430" },
-  { id: "dec", name: "Без кофеина", taste: "молочный шоколад", roast: "medium", price: 820, color: "#7a6a55" },
-  { id: "esp", name: "Эспрессо-смесь", taste: "какао, карамель", roast: "dark", price: 750, color: "#3d2a20" }
+  { id: "eth", name: "Эфиопия Иргачеффе", origin: "Эфиопия", taste: "жасмин, бергамот, персик", roast: "light", price: 890, color: "#d08b5b", accent: "#f3c27d", badge: "Хит", rating: 4.9, reviews: 214 },
+  { id: "ken", name: "Кения АА Ньери", origin: "Кения", taste: "смородина, грейпфрут", roast: "light", price: 990, color: "#b5583f", accent: "#f0a48a", badge: "Новинка", rating: 4.8, reviews: 61 },
+  { id: "col", name: "Колумбия Уила", origin: "Колумбия", taste: "карамель, орех, яблоко", roast: "medium", price: 790, color: "#8b5a3c", accent: "#e6b98a", badge: "", rating: 4.7, reviews: 158 },
+  { id: "bra", name: "Бразилия Серрадо", origin: "Бразилия", taste: "шоколад, фундук", roast: "medium", price: 690, color: "#6b4430", accent: "#d9a27a", badge: "−10%", old: 770, rating: 4.8, reviews: 342 },
+  { id: "gua", name: "Гватемала Антигуа", origin: "Гватемала", taste: "какао, специи, слива", roast: "medium", price: 850, color: "#7a4b2e", accent: "#cf9466", badge: "", rating: 4.6, reviews: 87 },
+  { id: "esp", name: "Эспрессо-смесь «Утро»", origin: "Бразилия + Эфиопия", taste: "тёмный шоколад, карамель", roast: "dark", price: 750, color: "#3d2a20", accent: "#b88a62", badge: "Для кофемашин", rating: 4.9, reviews: 503 }
 ];
 const roasts = { "": "Все", light: "Светлая", medium: "Средняя", dark: "Тёмная" };
-const delivery = { pickup: ["Самовывоз", 0], courier: ["Курьер", 300] };
+const roastLevel = { light: 1, medium: 2, dark: 3 };
+const weights = { "250": ["250 г", 1], "1000": ["1 кг", 3.6] };
+const delivery = { pickup: ["Самовывоз из кофейни", 0, "сегодня после 12:00, Примерная, 12"], courier: ["Курьер", 300, "завтра с 10 до 22"] };
+const payments = { card: "Картой онлайн", cash: "При получении" };
 const FREE_FROM = 2000;
-const bag = (color) => `<svg class="shop-bag" viewBox="0 0 80 96" aria-hidden="true"><path d="M14 18h52l6 70a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="${color}"/>
-  <path d="M14 18l6-12h40l6 12" fill="${color}" opacity=".75"/><rect x="20" y="42" width="40" height="30" rx="5" fill="#fff" opacity=".92"/>
-  <path d="M30 57c4-8 16-8 20 0-4 8-16 8-20 0z" fill="${color}"/></svg>`;
+const priceOf = (c, w) => Math.round((c.price * weights[w][1]) / 10) * 10;
+const bag = (c, size = "") => `<svg class="shop-bag ${size}" viewBox="0 0 100 120" aria-hidden="true">
+  <defs><linearGradient id="g-${c.id}${size}" x1="0" x2="1"><stop offset="0" stop-color="${c.color}"/><stop offset=".55" stop-color="${c.color}" stop-opacity=".88"/><stop offset="1" stop-color="${c.color}"/></linearGradient></defs>
+  <path d="M18 22h64l7 88a7 7 0 0 1-7 8H18a7 7 0 0 1-7-8z" fill="url(#g-${c.id}${size})"/>
+  <path d="M18 22l7-14h50l7 14z" fill="${c.color}" opacity=".7"/><path d="M30 8h40" stroke="#000" stroke-opacity=".15" stroke-width="2"/>
+  <rect x="24" y="44" width="52" height="46" rx="6" fill="#fffaf2"/>
+  <text x="50" y="58" text-anchor="middle" font-size="7.5" font-weight="700" fill="#2a1d15" font-family="system-ui">ЗЕРНО</text>
+  <text x="50" y="69" text-anchor="middle" font-size="6.2" fill="#5b4636" font-family="system-ui">${c.origin.split(" ")[0].toUpperCase()}</text>
+  ${[1, 2, 3].map((n) => `<circle cx="${40 + (n - 1) * 10}" cy="80" r="3" fill="${n <= roastLevel[c.roast] ? c.color : "#e7dccd"}"/>`).join("")}
+  <path d="M18 100h71" stroke="${c.accent}" stroke-width="3" opacity=".7"/></svg>`;
+const stars = (r) => `<span class="shop-stars" aria-label="Рейтинг ${r} из 5">★ ${String(r).replace(".", ",")}</span>`;
 
 export function website(root) {
   const app = workspace(root, "website", {
     name: "Интернет-магазин", sections: { shop: "Каталог", cart: "Корзина", orders: "Заказ" },
     guide: (screen) => screen === "shop"
-      ? (itemsCount() ? `В корзине ${itemsCount()} шт. Перейдите к шагу 2 «Корзина».` : "<b>Шаг 1.</b> Вы — покупатель. Добавьте пару пачек кофе в корзину.")
-      : screen === "cart" ? (itemsCount() ? "<b>Шаг 2.</b> Выберите доставку, нажмите «Заполнить пример» и «Оформить заказ»." : "Корзина пустая. Вернитесь в каталог.")
-        : (state.orders.length ? "<b>Шаг 3.</b> Заказ принят, а владелец магазина в ту же секунду получил его в Telegram." : "Здесь появится заказ после оформления."),
+      ? (itemsCount() ? `В корзине ${itemsCount()} шт. Нажмите корзину внизу, чтобы оформить заказ.` : "<b>Шаг 1.</b> Вы — покупатель на сайте магазина. Выберите вес и добавьте пару пачек в корзину.")
+      : screen === "cart" ? (itemsCount() ? "<b>Шаг 2.</b> Выберите доставку и оплату, нажмите «Заполнить пример» и «Оформить заказ»." : "Корзина пустая. Вернитесь в каталог.")
+        : (state.orders.length ? "<b>Шаг 3.</b> Покупатель видит статус заказа, а владелец в ту же секунду получил его в Telegram." : "Здесь появится заказ после оформления."),
     initial: () => ({ cart: {}, orders: [] })
   });
   const { state } = app;
-  let filter = "", method = "pickup";
+  let filter = "", method = "courier", pay = "card";
+  const chosen = {};
+  const lines = () => Object.entries(state.cart).map(([key, qty]) => { const [id, w] = key.split(":"); const c = coffee.find((x) => x.id === id); return { key, c, w, qty, price: priceOf(c, w) }; });
   const itemsCount = () => Object.values(state.cart).reduce((a, b) => a + b, 0);
-  const subtotal = () => Object.entries(state.cart).reduce((sum, [id, qty]) => sum + coffee.find((c) => c.id === id).price * qty, 0);
+  const subtotal = () => lines().reduce((sum, l) => sum + l.price * l.qty, 0);
   const shipping = () => (method === "courier" && subtotal() < FREE_FROM ? delivery.courier[1] : 0);
-  const stepper = (id) => state.cart[id]
-    ? `<div class="shop-stepper">${action("−", "dec", { value: id })}<span aria-live="polite">${state.cart[id]}</span>${action("+", "inc", { value: id })}</div>`
-    : action("В корзину", "inc", { value: id, primary: true });
+  const keyOf = (id) => `${id}:${chosen[id] || "250"}`;
+  const stepper = (key) => state.cart[key]
+    ? `<div class="shop-stepper">${action("−", "dec", { value: key })}<span aria-live="polite">${state.cart[key]}</span>${action("+", "inc", { value: key })}</div>`
+    : action("В корзину", "inc", { value: key, primary: true });
+  const site = (inner) => `<div class="site-frame">
+      <div class="site-bar" aria-hidden="true"><i></i><i></i><i></i><span>🔒 zerno-coffee.ru</span></div>
+      <header class="site-head"><span class="site-logo">ЗЕРНО<small>обжарочная</small></span>
+        <nav aria-hidden="true"><span>Кофе</span><span>Посуда</span><span>Доставка</span></nav>
+        <button type="button" class="site-cart" data-action="cart" aria-label="Корзина, ${itemsCount()} шт.">🛒${itemsCount() ? `<b>${itemsCount()}</b>` : ""}</button></header>
+      ${inner}</div>`;
 
   app.render((screen) => {
     if (screen === "cart") {
-      const lines = Object.entries(state.cart);
-      if (!lines.length) return `${heading("Корзина")}${empty("Пока пусто.")}${action("В каталог", "shop", { primary: true })}`;
+      const list = lines();
+      if (!list.length) return site(`<div class="site-body">${heading("Корзина")}${empty("В корзине пока пусто.")}${action("Перейти в каталог", "shop", { primary: true })}</div>`);
       const left = FREE_FROM - subtotal();
-      return `${heading("Корзина")}
-        <div class="product-section product-list">${lines.map(([id, qty]) => {
-          const c = coffee.find((item) => item.id === id);
-          return `<div class="product-row static shop-line">${bag(c.color)}<span><strong>${e(c.name)}</strong><small>${money(c.price)} × ${qty}</small></span>
-            ${stepper(id)}</div>`; }).join("")}</div>
-        <section class="product-section"><h4>Доставка</h4>
-          ${Object.entries(delivery).map(([id, [name, price]]) => `<label class="product-inline shop-radio"><input type="radio" name="method" value="${id}"${method === id ? " checked" : ""}>
-            ${e(name)}<small>${id === "courier" ? (left > 0 ? `${money(price)}, бесплатно от ${money(FREE_FROM)}` : "бесплатно") : "сегодня после 12:00"}</small></label>`).join("")}
-          ${method === "courier" && left > 0 ? `<p class="product-muted">До бесплатной доставки ${money(left)}</p>` : ""}
-        </section>
-        <form class="product-section" data-form="checkout"><div class="product-section-head"><h4>Получатель</h4>${action("Заполнить пример", "fill")}</div>
+      return site(`<div class="site-body">${heading("Оформление заказа")}
+        <div class="product-section product-list">${list.map((l) =>
+          `<div class="product-row static shop-line">${bag(l.c, "mini")}<span><strong>${e(l.c.name)}</strong><small>${weights[l.w][0]} · ${money(l.price)}</small></span>${stepper(l.key)}</div>`).join("")}</div>
+        ${left > 0 ? `<div class="shop-progress"><span>До бесплатной доставки ${money(left)}</span><i style="--p:${Math.min(100, (subtotal() / FREE_FROM) * 100).toFixed(0)}%"></i></div>` : '<div class="shop-progress done"><span>Доставка бесплатно</span><i style="--p:100%"></i></div>'}
+        <form class="product-section" data-form="checkout">
+          <h4>Доставка</h4>
+          ${Object.entries(delivery).map(([id, [name, price, note]]) => `<label class="product-inline shop-radio"><input type="radio" name="method" value="${id}"${method === id ? " checked" : ""}>
+            <span>${e(name)} <b>${id === "courier" ? (left > 0 ? money(price) : "бесплатно") : "бесплатно"}</b></span><small>${e(note)}</small></label>`).join("")}
+          <h4>Оплата</h4>
+          ${Object.entries(payments).map(([id, name]) => `<label class="product-inline shop-radio"><input type="radio" name="pay" value="${id}"${pay === id ? " checked" : ""}><span>${e(name)}</span></label>`).join("")}
+          <div class="product-section-head"><h4>Получатель</h4>${action("Заполнить пример", "fill")}</div>
           <label>Имя<input name="name" required maxlength="60" autocomplete="off"></label>
           <label>Телефон<input name="phone" required maxlength="20" inputmode="tel" autocomplete="off"></label>
           <dl class="product-facts"><div><dt>Товары</dt><dd>${money(subtotal())}</dd></div><div><dt>Доставка</dt><dd>${shipping() ? money(shipping()) : "0 ₽"}</dd></div>
           <div class="shop-total"><dt>Итого</dt><dd>${money(subtotal() + shipping())}</dd></div></dl>
-          ${primary("Оформить заказ")}</form>`;
+          ${primary(pay === "card" ? `Оплатить ${money(subtotal() + shipping())}` : "Оформить заказ")}
+          <p class="product-muted">Учебный магазин: оплата не списывается.</p></form></div>`);
     }
     if (screen === "orders") {
       const last = state.orders[0];
-      if (!last) return `${heading("Заказ")}${empty("Заказов пока нет.")}${action("В каталог", "shop", { primary: true })}`;
-      return `${heading(`Заказ №${last.id} принят`)}
-        <div class="product-callout"><strong>Спасибо, ${e(last.name)}!</strong><span>Мы позвоним в течение 15 минут, чтобы подтвердить заказ.</span></div>
-        <section class="product-section"><h4>Что получил владелец в Telegram</h4>
+      if (!last) return site(`<div class="site-body">${heading("Заказ")}${empty("Заказов пока нет.")}${action("Перейти в каталог", "shop", { primary: true })}</div>`);
+      return site(`<div class="site-body">${heading(`Заказ №${last.id} принят`)}
+        <div class="shop-status"><span class="on">Принят</span><span>Собираем</span><span>${last.method === "pickup" ? "Готов к выдаче" : "В пути"}</span></div>
+        <div class="product-callout"><strong>Спасибо, ${e(last.name)}!</strong><span>${last.pay === "card" ? "Оплата прошла." : "Оплата при получении."} Пришлём СМС, когда заказ ${last.method === "pickup" ? "будет готов" : "передадим курьеру"}.</span></div>
+        <section class="product-section"><h4>А в это время у владельца в Telegram</h4>
           <div class="tg-preview"><div class="tg-bubble"><b>🛒 Новый заказ №${last.id}</b>
-            ${last.lines.map((l) => `${e(l.name)} × ${l.qty} — ${money(l.price * l.qty)}`).join("<br>")}<br>
-            Доставка: ${e(delivery[last.method][0].toLowerCase())}${last.shipping ? `, ${money(last.shipping)}` : ""}<br>
+            ${last.lines.map((l) => `${e(l.name)}, ${e(l.weight)} × ${l.qty} — ${money(l.price * l.qty)}`).join("<br>")}<br>
+            ${e(delivery[last.method][0])}${last.shipping ? `, ${money(last.shipping)}` : ""} · ${e(payments[last.pay].toLowerCase())}<br>
             <b>Итого: ${money(last.total)}</b><br>${e(last.name)}, ${e(last.phone)}
             <div class="tg-buttons"><span>Подтвердить</span><span>Позвонить</span></div></div></div></section>
-        ${state.orders.length > 1 ? `<section class="product-section"><h4>Все заказы</h4><div class="product-list">${state.orders.map((o) =>
-          `<div class="product-row static"><span class="product-avatar">№</span><span><strong>№${o.id} · ${money(o.total)}</strong><small>${e(o.name)} · ${date(o.at)}</small></span>${pill("Новый", "blue")}</div>`).join("")}</div></section>` : ""}
-        ${action("Купить ещё", "shop")}`;
+        ${state.orders.length > 1 ? `<section class="product-section"><h4>История заказов</h4><div class="product-list">${state.orders.map((o) =>
+          `<div class="product-row static"><span class="product-avatar">№</span><span><strong>№${o.id} · ${money(o.total)}</strong><small>${e(o.name)} · ${date(o.at)}</small></span>${pill("Принят", "blue")}</div>`).join("")}</div></section>` : ""}
+        ${action("Вернуться в каталог", "shop")}</div>`);
     }
     const list = coffee.filter((c) => !filter || c.roast === filter);
-    return `${heading("Свежая обжарка", "", itemsCount() ? action(`Корзина · ${money(subtotal())}`, "cart", { primary: true }) : "")}
+    return site(`<div class="site-hero"><p>Обжариваем каждый вторник</p><h3>Свежий кофе с доставкой за&nbsp;1&nbsp;день</h3><span>Бесплатно от ${money(FREE_FROM)}</span></div>
+      <div class="site-body">
       <div class="shop-filters" role="group" aria-label="Обжарка">${Object.entries(roasts).map(([id, name]) =>
         `<button type="button" class="shop-chip" data-action="filter" data-value="${id}" aria-pressed="${filter === id}">${e(name)}</button>`).join("")}</div>
-      <div class="shop-grid">${list.map((c) => `<article class="shop-card">${bag(c.color)}
-        <h4>${e(c.name)}</h4><p>${e(c.taste)}</p><div class="shop-buy"><strong>${money(c.price)}</strong><small>250 г</small></div>${stepper(c.id)}</article>`).join("")}</div>`;
+      <div class="shop-grid">${list.map((c) => { const w = chosen[c.id] || "250"; const key = keyOf(c.id);
+        return `<article class="shop-card">${c.badge ? `<span class="shop-badge">${e(c.badge)}</span>` : ""}${bag(c)}
+        <h4>${e(c.name)}</h4><p>${e(c.taste)}</p>${stars(c.rating)} <small class="shop-reviews">${count(c.reviews)} отзывов</small>
+        <div class="shop-weights" role="group" aria-label="Вес">${Object.entries(weights).map(([id, [label]]) =>
+          `<button type="button" data-action="weight" data-value="${c.id}:${id}" aria-pressed="${w === id}">${label}</button>`).join("")}</div>
+        <div class="shop-buy"><strong>${money(priceOf(c, w))}</strong>${c.old && w === "250" ? `<s>${money(c.old)}</s>` : ""}</div>${stepper(key)}</article>`; }).join("")}</div>
+      </div>
+      ${itemsCount() ? `<button type="button" class="shop-float" data-action="cart">🛒 ${itemsCount()} шт. · ${money(subtotal())}<b>Оформить</b></button>` : ""}`);
   });
   const keepFocus = (selector) => root.querySelector(selector)?.focus({ preventScroll: true });
   handle(root, {
     filter(value) { filter = value; app.view(); keepFocus(`[data-action="filter"][data-value="${value}"]`); },
-    inc(id) { state.cart[id] = (state.cart[id] || 0) + 1; app.save(); app.view(); keepFocus(`[data-action="inc"][data-value="${id}"]`); },
-    dec(id) { state.cart[id] = (state.cart[id] || 0) - 1; if (state.cart[id] <= 0) delete state.cart[id]; app.save(); app.view();
-      keepFocus(`[data-value="${id}"]`); },
+    weight(value) { const [id, w] = value.split(":"); chosen[id] = w; app.view(); keepFocus(`[data-action="weight"][data-value="${value}"]`); },
+    inc(key) { state.cart[key] = (state.cart[key] || 0) + 1; app.save(); app.view(); keepFocus(`[data-action="inc"][data-value="${key}"]`); },
+    dec(key) { state.cart[key] = (state.cart[key] || 0) - 1; if (state.cart[key] <= 0) delete state.cart[key]; app.save(); app.view();
+      keepFocus(`[data-value="${key}"]`); },
     cart() { app.view("cart", true); },
     shop() { app.view("shop", true); },
     fill() { const f = root.querySelector('form[data-form="checkout"]'); f.elements.name.value = "Анна"; f.elements.phone.value = "+7 900 000-00-00"; }
   });
   root.addEventListener("change", (event) => {
-    if (event.target.name === "method") {
+    if (event.target.name === "method" || event.target.name === "pay") {
       const form = root.querySelector('form[data-form="checkout"]');
       const draft = form ? { name: form.elements.name.value, phone: form.elements.phone.value } : null;
-      method = event.target.value; app.view();
+      if (event.target.name === "method") method = event.target.value; else pay = event.target.value;
+      const name = event.target.name, value = event.target.value;
+      app.view();
       const again = root.querySelector('form[data-form="checkout"]');
       if (draft && again) { again.elements.name.value = draft.name; again.elements.phone.value = draft.phone; }
-      keepFocus(`input[name="method"][value="${method}"]`);
+      keepFocus(`input[name="${name}"][value="${value}"]`);
     }
   });
   root.addEventListener("submit", (event) => {
     event.preventDefault();
     const form = event.target;
-    for (const field of form.querySelectorAll("input")) { field.value = field.value.trim(); if (!field.reportValidity()) return; }
-    const lines = Object.entries(state.cart).map(([id, qty]) => { const c = coffee.find((x) => x.id === id); return { name: c.name, price: c.price, qty }; });
-    if (!lines.length) return;
-    state.orders.unshift({ id: (state.orders[0]?.id ?? 1023) + 1, lines, method, shipping: shipping(), total: subtotal() + shipping(),
+    for (const field of form.querySelectorAll("input:not([type=radio])")) { field.value = field.value.trim(); if (!field.reportValidity()) return; }
+    const items = lines().map((l) => ({ name: l.c.name, weight: weights[l.w][0], price: l.price, qty: l.qty }));
+    if (!items.length) return;
+    state.orders.unshift({ id: (state.orders[0]?.id ?? 1023) + 1, lines: items, method, pay, shipping: shipping(), total: subtotal() + shipping(),
       name: form.elements.name.value, phone: form.elements.phone.value, at: timestamp() });
     state.cart = {};
     app.save(); app.view("orders", true);

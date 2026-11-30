@@ -30,7 +30,7 @@
 }}
 *{box-sizing:border-box}
 b,strong,th,h1,h2,h3,h4,h5{font-weight:600}
-html,body{height:100%;overflow:hidden;margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+html,body{position:fixed;inset:0;height:100%;overflow:hidden;overscroll-behavior:none;margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit}
 a{color:var(--link);text-decoration:none}
 p{margin:0}
@@ -132,17 +132,20 @@ p{margin:0}
   border-radius:24px 24px 0 0;transform:translateY(102%);visibility:hidden;
   transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s;display:flex;flex-direction:column;overflow:hidden}
 .panel.open{transform:none;visibility:visible;transition-delay:0s}
+.panel.dragging{transition:none}
+.grab{position:absolute;top:0;left:0;right:0;height:26px;z-index:3;display:grid;place-items:center;touch-action:none;cursor:grab}
+.grab::before{content:"";width:40px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--hint) 45%,transparent)}
 .shade.open{opacity:1;pointer-events:auto}
 .panel-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
   padding-bottom:calc(20px + max(env(safe-area-inset-bottom),var(--tg-content-safe-area-inset-bottom,0px)))}
-.hero{position:relative;isolation:isolate;overflow:hidden;padding:14px 60px 14px 18px;
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:32px 68px 26px 20px;
   background:color-mix(in srgb,var(--c1) 13%,var(--surface));border-top:4px solid var(--c1)}
 .hero .art{position:absolute;z-index:-1;top:-58px;right:-22px;width:200px;height:200px;color:var(--c2);opacity:.15;pointer-events:none}
-.hero .close{position:absolute;top:9px;right:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
+.hero .close{position:absolute;top:22px;right:14px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
   background:var(--surface);color:var(--text);font-size:24px;line-height:1;cursor:pointer}
-.hero .kicker{color:var(--text);opacity:.8;font-size:14px;font-weight:500;margin:0}
-.hero h1{font:600 clamp(22px,5.5vw,29px)/1.2 var(--body);margin:4px 0 0;overflow-wrap:anywhere}
-.hero .lead{color:var(--text);font-size:15px;margin-top:7px}
+.hero .kicker{color:var(--text);opacity:.8;font-size:14px;font-weight:500;margin:0 0 8px}
+.hero h1{font:600 clamp(23px,5.8vw,30px)/1.2 var(--body);margin:0;overflow-wrap:anywhere;letter-spacing:-.01em}
+.hero .lead{color:var(--text);opacity:.85;font-size:15.5px;line-height:1.5;margin-top:12px;max-width:52ch}
 .content{padding:22px 18px 8px;display:flex;flex-direction:column;gap:32px}
 .sec{display:flex;flex-direction:column;gap:10px;min-width:0}
 .sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -203,6 +206,7 @@ p{margin:0}
 <nav class="replies" aria-label="Варианты ответа"><div id="replies"></div></nav>
 <div class="shade" id="shade"></div>
 <section class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="pTitle" inert>
+  <div class="grab" id="pGrab" aria-hidden="true"></div>
   <div class="panel-scroll" id="pScroll"></div>
   <div class="panel-actions" id="pActions"></div>
 </section>
@@ -402,6 +406,50 @@ import { clearDemo, mountDemo } from "./demos/index.js";
     panelTrigger = null;
   }
   $("shade").addEventListener("click", closePanel);
+
+  // Свайп вниз закрывает карточку: тянуть за полоску сверху или за содержимое, когда оно прокручено к началу
+  (function swipeToClose() {
+    const panel = $("panel"), scroll = $("pScroll"), shade = $("shade");
+    let startY = 0, lastY = 0, lastT = 0, speed = 0, dragging = false, armed = false;
+    panel.addEventListener("touchstart", (event) => {
+      if (!current || event.touches.length !== 1) return;
+      const t = event.target;
+      armed = Boolean(t.closest("#pGrab, .hero")) || (scroll.scrollTop <= 0 && !t.closest("input, textarea, select, .rail, .product-table, .shop-filters, dialog"));
+      startY = lastY = event.touches[0].clientY; lastT = event.timeStamp; speed = 0; dragging = false;
+    }, { passive: true });
+    panel.addEventListener("touchmove", (event) => {
+      if (!armed) return;
+      const y = event.touches[0].clientY, dy = y - startY;
+      if (!dragging) {
+        if (dy < 6 || (scroll.scrollTop > 0 && !event.target.closest("#pGrab, .hero"))) { if (dy < -6) armed = false; return; }
+        dragging = true; panel.classList.add("dragging");
+      }
+      event.preventDefault();
+      speed = (y - lastY) / Math.max(1, event.timeStamp - lastT); lastY = y; lastT = event.timeStamp;
+      panel.style.transform = `translateY(${Math.max(0, dy)}px)`;
+      shade.style.opacity = String(Math.max(0, 1 - dy / (panel.offsetHeight * 0.9)));
+    }, { passive: false });
+    const end = () => {
+      if (!dragging) { armed = false; return; }
+      const dy = lastY - startY;
+      dragging = armed = false;
+      panel.classList.remove("dragging");
+      if (dy > 120 || speed > 0.6) {
+        panel.style.transform = "translateY(102%)";
+        shade.style.opacity = "0";
+        setTimeout(() => { closePanel(); panel.style.transform = ""; shade.style.opacity = ""; }, reduce ? 0 : 260);
+      } else {
+        panel.style.transform = ""; shade.style.opacity = "";
+      }
+    };
+    panel.addEventListener("touchend", end);
+    panel.addEventListener("touchcancel", end);
+  })();
+
+  // iOS: страница целиком не «пружинит» — двигаются только блоки с прокруткой
+  document.addEventListener("touchmove", (event) => {
+    if (!event.target.closest(".scroller, .panel-scroll, .file-dialog, .rail, .product-table, .shop-filters, .product-chat")) event.preventDefault();
+  }, { passive: false });
   document.addEventListener("keydown", (event) => {
     if (!current) return;
     if (event.key === "Escape") closePanel();
@@ -442,6 +490,7 @@ import { clearDemo, mountDemo } from "./demos/index.js";
     .then((r) => r.json())
     .then(async (d) => {
       data = d;
+      window.PORTFOLIO_API = d.api || "";
       const p = d.profile, initials = (p.name || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("");
       $("top").innerHTML = (p.photo ? `<img class="ava" src="${esc(p.photo)}" alt="">` : `<div class="ava" aria-hidden="true">${esc(initials)}</div>`)
         + `<div class="who"><b>${esc(p.name)}</b><span>${esc(p.role)}</span></div>`;

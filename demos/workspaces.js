@@ -160,7 +160,7 @@ export function parser(root, signal, { api = "" } = {}) {
   const app = workspace(root, "marketplace-parser", {
     name: "Мониторинг цен", sections: { monitor: "Цены", changes: "Изменения", history: "История" },
     guide: (screen) => screen === "monitor"
-      ? (api ? "<b>Шаг 1.</b> Вверху — настоящие цены с Wildberries: вставьте артикул любого товара. Ниже — учебный каталог: нажмите «Проверить цены», чтобы увидеть сравнение."
+      ? (api ? "<b>Шаг 1.</b> Вверху — настоящие цены с Wildberries прямо сейчас: нажмите на товар, чтобы открыть его на WB, или вставьте ссылку на любой другой. Ниже — учебный пример сравнения."
         : "<b>Шаг 1.</b> Нажмите «Проверить цены» — парсер прочитает каталог магазина и сравнит со вчерашним днём.")
       : screen === "changes" ? "<b>Шаг 2.</b> Только товары, где цена изменилась. Такой список приходит в Telegram."
         : "<b>Шаг 3.</b> Каждая проверка сохраняется. Данные выгружаются в CSV или Google Таблицу.",
@@ -171,25 +171,45 @@ export function parser(root, signal, { api = "" } = {}) {
   let catalog, failure = false, busy = false;
   // Живые цены Wildberries через сервер портфолио (если он подключён)
   let live = null, liveError = "", lookup = null, lookupBusy = false;
+  const spark = (history) => {
+    const points = (history || []).slice(0, 14).reverse().map((h) => h.price).filter(Boolean);
+    if (points.length < 2) return "";
+    const min = Math.min(...points), max = Math.max(...points), span = max - min || 1;
+    const path = points.map((v, k) => `${(k / (points.length - 1)) * 60},${18 - ((v - min) / span) * 16}`).join(" ");
+    return `<svg class="wb-spark" viewBox="0 0 60 20" aria-label="История цены за ${points.length} дн."><polyline points="${path}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+  };
   const liveRow = (item) => {
     const diff = item.previous ? item.price - item.previous : 0;
-    return `<a class="product-row wb-row" href="${e(item.url)}" target="_blank" rel="noopener">
-      <span class="product-avatar">WB</span><span><strong>${e(item.name)}</strong><small>${e(item.brand)}${item.rating ? ` · ★ ${e(item.rating)}` : ""}${item.feedbacks ? ` · ${count(item.feedbacks)} отзывов` : ""} · арт. ${e(item.nm)}</small></span>
-      <span class="product-row-tail"><strong>${money(item.price)}</strong>${diff ? pill((diff > 0 ? "+" : "") + money(diff), diff < 0 ? "green" : "amber") : `<small>${item.qty ? `${count(item.qty)} шт.` : "нет в наличии"}</small>`}</span></a>`;
+    return `<a class="wb-item" href="${e(item.url)}" target="_blank" rel="noopener">
+      <div class="wb-main"><strong>${e(item.name)}</strong>
+        <small>${e(item.brand)}${item.rating ? ` · ★ ${e(item.rating)}` : ""}${item.feedbacks ? ` · ${count(item.feedbacks)} отзывов` : ""}</small>
+        <small>${item.qty ? `В наличии ${count(item.qty)} шт.` : "Нет в наличии"} · арт. ${e(item.nm)}</small></div>
+      <div class="wb-side"><strong>${money(item.price)}</strong>
+        ${diff ? pill(`${diff > 0 ? "+" : "−"}${money(Math.abs(diff))} за день`, diff < 0 ? "green" : "amber") : ""}${spark(item.history)}
+        <span class="wb-open">Открыть на WB</span></div></a>`;
   };
-  const liveBlock = () => !api ? "" : `<section class="product-section"><div class="product-section-head"><h4>Wildberries сейчас</h4>
-      ${live?.checked ? `<small class="product-muted">проверено ${new Date(live.checked).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</small>` : ""}</div>
-      ${live?.items?.length ? `<div class="product-list">${live.items.map(liveRow).join("")}</div>` : ""}
-      <form class="product-composer" data-form="wb"><label>Проверить любой товар: артикул или ссылка WB<input name="nm" required maxlength="120" inputmode="numeric" placeholder="например, 169684889"></label>
-        <button class="product-button primary" type="submit"${lookupBusy ? " disabled" : ""}>${lookupBusy ? "Ищу…" : "Найти"}</button></form>
-      ${lookup ? (lookup.error ? `<p class="product-error" role="alert">${e(lookup.error)}</p>` : `<div class="product-list">${lookup.items.map(liveRow).join("")}</div>`) : ""}
-      ${liveError ? `<p class="product-muted">${e(liveError)}</p>` : ""}</section>`;
+  const liveBlock = () => !api ? "" : `<section class="wb-live">
+      <div class="wb-head"><span class="wb-logo" aria-hidden="true">WB</span><div><h4>Настоящие цены с Wildberries</h4>
+        <small>${live?.checked ? `Обновлено в ${new Date(live.checked).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })} · ` : ""}данные с wildberries.ru, не макет</small></div></div>
+      ${live?.items?.length ? `<div class="wb-list">${live.items.map(liveRow).join("")}</div>`
+        : live ? "" : liveError ? "" : '<p class="product-muted">Загружаю цены…</p>'}
+      <form class="product-composer" data-form="wb"><label>Проверить любой товар: вставьте ссылку или артикул с WB<input name="nm" required maxlength="200" placeholder="wildberries.ru/catalog/…"></label>
+        <button class="product-button primary" type="submit"${lookupBusy ? " disabled" : ""}>${lookupBusy ? "Ищу…" : "Проверить"}</button></form>
+      ${lookup ? (lookup.error ? `<p class="product-error" role="alert">${e(lookup.error)}</p>` : `<div class="wb-list">${lookup.items.map(liveRow).join("")}</div>`) : ""}
+      ${liveError ? `<p class="product-error" role="status">${e(liveError)}</p>` : ""}
+      <p class="product-muted">Цены сохраняются раз в сутки — так появляется история и «изменение за день». Ozon закрывает данные от автоматических запросов: для него подключаю кабинет продавца по API.</p>
+    </section>`;
   async function loadLive() {
     try {
       const response = await fetch(new URL("/api/prices", api), { signal });
       if (!response.ok) throw new Error();
       live = await response.json();
-    } catch { if (!signal.aborted) liveError = "Сервер цен сейчас недоступен — ниже учебный каталог."; }
+      if (!response.ok) throw new Error(live?.detail || String(response.status));
+      if (!live.items?.length) liveError = "Список товаров для мониторинга пока не задан — проверьте любой артикул выше.";
+    } catch (error) {
+      live = null;
+      if (!signal.aborted) liveError = `Wildberries сейчас не ответил серверу${error.message ? ` (${error.message})` : ""}. Ниже — учебный каталог, на нём видно, как работает сравнение.`;
+    }
     if (!signal.aborted && app.screen === "monitor") app.view();
   }
   const read = (day) => Array.from(catalog.querySelectorAll(`[data-snapshot="${day}"] [data-sku]`), (item) => ({
@@ -260,14 +280,16 @@ export function parser(root, signal, { api = "" } = {}) {
   root.addEventListener("submit", async (event) => {
     if (event.target.dataset.form !== "wb") return;
     event.preventDefault();
-    const nm = (event.target.elements.nm.value.match(/\d{5,12}/) || [])[0];
+    const raw = event.target.elements.nm.value;
+    const nm = (raw.match(/catalog\/(\d{5,12})/) || [])[1] || (raw.match(/\d{5,12}/) || [])[0];
     if (!nm) { lookup = { error: "Нужен артикул — число из ссылки на товар." }; app.view(); return; }
     lookupBusy = true; app.view();
     try {
       const url = new URL("/api/prices", api); url.searchParams.set("nm", nm);
       const response = await fetch(url, { signal });
       const data = await response.json();
-      lookup = response.ok && data.items?.length ? data : { error: response.status === 429 ? "Слишком много проверок, попробуйте через час." : data.error || "Товар не найден." };
+      lookup = response.ok && data.items?.length ? data : { error: response.status === 429 ? "Слишком много проверок, попробуйте через час."
+        : response.status === 503 ? `Wildberries не ответил${data.detail ? ` (${data.detail})` : ""}.` : data.error || "Товар не найден." };
     } catch { lookup = { error: "Сервер цен недоступен." }; }
     lookupBusy = false;
     if (!signal.aborted) app.view();

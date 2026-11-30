@@ -95,8 +95,10 @@ export function handle(root, handlers) {
   });
 }
 
-// Выгрузка CSV. Внутри Telegram (особенно на iOS) ссылка на файл открывает системный просмотр, из которого
-// не выйти, поэтому файл показываем в окне приложения: таблица, «Скопировать» и — вне Telegram — «Скачать».
+// Выгрузка CSV файлом.
+// Вне Telegram — обычное скачивание. В Telegram системный просмотр на iOS не закрывается, поэтому файл
+// скачивается через WebApp.downloadFile по https-ссылке сервера портфолио (/api/csv). Если сервера нет или
+// Telegram старый — показываем файл в окне с «Скопировать».
 export function csv(filename, rows) {
   const quote = (cell) => {
     let value = String(cell ?? "");
@@ -104,7 +106,29 @@ export function csv(filename, rows) {
     return '"' + value.replaceAll('"', '""') + '"';
   };
   const text = rows.map((row) => row.map(quote).join(";")).join("\r\n");
-  const inTelegram = Boolean(window.Telegram?.WebApp?.platform && window.Telegram.WebApp.platform !== "unknown");
+  const tgApp = window.Telegram?.WebApp;
+  const inTelegram = Boolean(tgApp?.platform && tgApp.platform !== "unknown");
+  const api = window.PORTFOLIO_API || "";
+  if (!inTelegram) {
+    const url = URL.createObjectURL(new Blob(["\uFEFF", text], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = filename;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    return;
+  }
+  if (api && typeof tgApp.downloadFile === "function" && tgApp.isVersionAtLeast?.("8.0")) {
+    const bytes = new TextEncoder().encode(text);
+    let bin = "";
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    const data = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    if (data.length <= 14000) {
+      const url = new URL("/api/csv", api);
+      url.searchParams.set("name", filename);
+      url.searchParams.set("d", data);
+      try { tgApp.downloadFile({ url: url.href, file_name: filename }); return; } catch { /* покажем окно */ }
+    }
+  }
   const dialog = document.createElement("dialog");
   dialog.className = "file-dialog";
   dialog.setAttribute("aria-labelledby", "fileDialogTitle");
@@ -116,7 +140,6 @@ export function csv(filename, rows) {
     ${table("Содержимое файла", header.map(String), body.slice(0, 50).map((row) => row.map((cell) => escape(cell))))}
     <div class="file-actions">
       <button type="button" class="product-button primary" data-copy>Скопировать</button>
-      ${inTelegram ? "" : '<button type="button" class="product-button" data-download>Скачать файл</button>'}
       <button type="button" class="product-button" data-close>Закрыть</button>
     </div>
     <p class="file-note" role="status"></p>`;

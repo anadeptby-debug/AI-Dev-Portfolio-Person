@@ -39,7 +39,42 @@ const ONEC_PROMPT = `Ты переводишь вопрос руководите
 - stock — остатки; sku — товар или пусто (все товары).
 - unknown — если вопрос не про эти данные или период вне сентября–ноября 2026; в reply подскажи, что можно спросить.`;
 
+// Две модели на выбор: бесплатный Workers AI в самом Cloudflare (AI_PROVIDER = "workers")
+// или Claude через OpenRouter. Если первая не ответила, пробуем вторую, если она настроена.
 async function complete(env, system, user, schema, name) {
+  const order = (env.AI_PROVIDER || "workers") === "openrouter" ? ["openrouter", "workers"] : ["workers", "openrouter"];
+  const errors = [];
+  for (const provider of order) {
+    if (provider === "workers" && !env.AI) { errors.push("workers: нет привязки AI"); continue; }
+    if (provider === "openrouter" && !env.OPENROUTER_API_KEY) { errors.push("openrouter: нет ключа"); continue; }
+    try {
+      return provider === "workers" ? await viaWorkers(env, system, user, schema) : await viaOpenRouter(env, system, user, schema, name);
+    } catch (error) { errors.push(`${provider}: ${error.message}`); }
+  }
+  throw new Error(errors.join("; "));
+}
+
+const format = (schema) => `\n\nОтветь ОДНИМ JSON-объектом без пояснений и без markdown. Поля: ${Object.entries(schema.properties)
+  .map(([k, v]) => `${k} (${v.enum ? "одно из: " + v.enum.map((x) => JSON.stringify(x)).join(", ") : v.type}${v.description ? "; " + v.description : ""})`).join("; ")}.`;
+
+function parseJson(raw) {
+  if (raw && typeof raw === "object") return raw;
+  const text = String(raw ?? "");
+  const start = text.indexOf("{"), end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("ответ не JSON");
+  return JSON.parse(text.slice(start, end + 1));
+}
+
+async function viaWorkers(env, system, user, schema) {
+  const result = await env.AI.run(env.WORKERS_AI_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
+    messages: [{ role: "system", content: system + format(schema) }, ...user],
+    response_format: { type: "json_schema", json_schema: schema },
+    max_tokens: 500, temperature: 0.2
+  });
+  return parseJson(result?.response ?? result);
+}
+
+async function viaOpenRouter(env, system, user, schema, name) {
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: { authorization: `Bearer ${env.OPENROUTER_API_KEY}`, "content-type": "application/json", "x-title": "portfolio-demo" },
@@ -50,28 +85,37 @@ async function complete(env, system, user, schema, name) {
       provider: { require_parameters: true }
     })
   });
-  if (!response.ok) throw new Error(`openrouter ${response.status}`);
+  if (!response.ok) throw new Error(`HTTP ${response.status} ${(await response.text()).slice(0, 120)}`);
   const data = await response.json();
-  return JSON.parse(data.choices[0].message.content);
+  return parseJson(data.choices?.[0]?.message?.content);
 }
 
 const clean = (text, max = 400) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
 export async function ask(body, env) {
-  if (!env.OPENROUTER_API_KEY) throw new Error("no key");
   const question = clean(body.question);
   if (!question) throw new Error("empty");
   if (body.demo === "clinic") {
     const history = (Array.isArray(body.history) ? body.history : []).slice(-6)
       .map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: clean(m.content) })).filter((m) => m.content);
     const result = await complete(env, CLINIC_PROMPT, [...history, { role: "user", content: question }], CLINIC_SCHEMA, "clinic_answer");
-    result.sources = [...new Set(result.sources)].filter((i) => Number.isInteger(i) && i >= 0 && i < clinic.length);
+    if (!["answer", "booking", "handoff"].includes(result.intent)) result.intent = "answer";
+    result.sources = [...new Set((Array.isArray(result.sources) ? result.sources : []).map(Number))].filter((i) => Number.isInteger(i) && i >= 0 && i < clinic.length);
     if (result.intent === "handoff") result.sources = [];
     result.answer = clean(result.answer, 600);
-    return result;
+    if (!result.answer) throw new Error("пустой ответ модели");
+    return { answer: result.answer, sources: result.sources, intent: result.intent };
   }
   if (body.demo === "1c") {
-    return complete(env, ONEC_PROMPT, [{ role: "user", content: question }], ONEC_SCHEMA, "onec_query");
+    const q = await complete(env, ONEC_PROMPT, [{ role: "user", content: question }], ONEC_SCHEMA, "onec_query");
+    // модель могла вернуть лишнее — оставляем только допустимые значения
+    return {
+      kind: ["sales", "top_clients", "stock", "unknown"].includes(q.kind) ? q.kind : "unknown",
+      client: clients.includes(q.client) ? q.client : "",
+      months: (Array.isArray(q.months) ? q.months : []).map(String).filter((m) => months.some((x) => x.id === m)),
+      sku: stock.some((x) => x.sku === q.sku) ? q.sku : "",
+      reply: clean(q.reply, 300)
+    };
   }
   throw new Error("unknown demo");
 }

@@ -123,7 +123,7 @@ p{margin:0}
 
 /* панель решения */
 .shade{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s}
-.panel{position:fixed;left:0;right:0;bottom:0;z-index:9;height:94vh;max-width:680px;margin:0 auto;background:var(--bg);
+.panel{position:fixed;left:0;right:0;bottom:0;z-index:9;height:94vh;max-width:940px;margin:0 auto;background:var(--bg);
   height:min(94dvh,calc(var(--tg-viewport-height,100dvh) - 6px));
   border-radius:24px 24px 0 0;transform:translateY(102%);visibility:hidden;
   transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s;display:flex;flex-direction:column;overflow:hidden}
@@ -131,7 +131,7 @@ p{margin:0}
 .shade.open{opacity:1;pointer-events:auto}
 .panel-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
   padding-bottom:calc(20px + max(env(safe-area-inset-bottom),var(--tg-content-safe-area-inset-bottom,0px)))}
-.hero{position:relative;isolation:isolate;overflow:hidden;padding:20px 64px 18px 18px;
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:14px 60px 14px 18px;
   background:color-mix(in srgb,var(--c1) 13%,var(--surface));border-top:4px solid var(--c1)}
 .hero .art{position:absolute;z-index:-1;top:-58px;right:-22px;width:200px;height:200px;color:var(--c2);opacity:.15;pointer-events:none}
 .hero .close{position:absolute;top:9px;right:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
@@ -175,7 +175,7 @@ p{margin:0}
   <div class="panel-actions" id="pActions"></div>
 </section>
 <script type="module">
-import { mountDemo } from "./demos/index.js";
+import { clearDemo, mountDemo } from "./demos/index.js";
 
 (function () {
   const W = window.Telegram && window.Telegram.WebApp;
@@ -280,7 +280,6 @@ import { mountDemo } from "./demos/index.js";
     demoSession?.abort();
     demoSession = new AbortController();
     const body = document.createElement("div");
-    body.className = "demo-body";
     $("demoMount").replaceChildren(body);
     mountDemo(current.id, body, demoSession.signal);
     if (restoreFocus) $("demoReset").focus({ preventScroll: true });
@@ -303,8 +302,8 @@ import { mountDemo } from "./demos/index.js";
       <div class="content">
         ${demo ? `<section class="demo-card" aria-labelledby="demoTitle">
           <div class="demo-heading"><h2 id="demoTitle">${esc(demo.title)}</h2>
-          <button type="button" class="demo-reset" id="demoReset">Сначала</button></div>
-          <p class="demo-note">${esc(demo.note)}</p><div id="demoMount"></div></section>` : ""}
+          <button type="button" class="demo-reset" id="demoReset">Сбросить демо</button></div>
+          <div id="demoMount"></div><p class="demo-note">${esc(demo.note)}</p></section>` : ""}
         ${s.pain && s.id !== "other" ? `<div class="card2"><h3>Какую задачу решает</h3><p>${esc(s.pain)}</p></div>` : ""}
         <div class="card2"><h3>${s.id === "other" ? "Что ещё делаю" : "Что умею в этом направлении"}</h3><ul class="checks">${s.includes.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></div>
         ${fits.length ? `<div class="card2"><h3>Где пригодится</h3><div class="fits">${fits.map((fit) => `<span>${esc(fit.charAt(0).toUpperCase() + fit.slice(1))}</span>`).join("")}</div></div>` : ""}
@@ -317,7 +316,11 @@ import { mountDemo } from "./demos/index.js";
     $("pTalk").addEventListener("click", talk);
     if (demo) {
       resetDemo();
-      $("demoReset").addEventListener("click", () => resetDemo(true));
+      $("demoReset").addEventListener("click", () => {
+        if (!window.confirm("Вернуть учебные данные и удалить изменения в этом демо?")) return;
+        clearDemo(s.id);
+        resetDemo(true);
+      });
     }
     $("pScroll").scrollTop = 0;
     panel.inert = false;
@@ -349,7 +352,7 @@ import { mountDemo } from "./demos/index.js";
     if (!current) return;
     if (event.key === "Escape") closePanel();
     if (event.key !== "Tab") return;
-    const controls = Array.from($("panel").querySelectorAll("button, a[href], input, select, summary"))
+    const controls = Array.from($("panel").querySelectorAll("button, a[href], input, select, textarea, summary"))
       .filter((element) => !element.disabled && element.getClientRects().length && !element.closest("[hidden]"));
     const first = controls[0], last = controls.at(-1);
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }

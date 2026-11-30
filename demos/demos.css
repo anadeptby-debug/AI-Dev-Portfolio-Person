@@ -1,5 +1,5 @@
 .demo-card{min-width:0}
-.demo-reset{min-height:40px;padding:4px 0;flex:none;border:0;background:none;color:var(--link);cursor:pointer;font-size:13px}
+.demo-reset{min-height:40px;padding:4px 0;flex:none;border:0;background:none;color:color-mix(in srgb,var(--link) 80%,var(--text));cursor:pointer;font-size:15px;font-weight:500}
 .demo-note{color:var(--hint);font-size:12px;line-height:1.4;margin:0 2px}
 .product{
   --brand:#235f9b;--brand-ink:#fff;--brand-soft:color-mix(in srgb,var(--brand) 10%,var(--surface));
@@ -37,7 +37,7 @@
 .product-section{display:grid;gap:11px;min-width:0;padding:14px;border-radius:var(--radius);background:var(--tile)}
 .product-section-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 .product-content form{display:grid;gap:11px;min-width:0}
-.product-content label{display:grid;gap:5px;min-width:0;font-size:13.5px;font-weight:600;color:var(--quiet)}
+.product-content label{display:grid;gap:6px;min-width:0;font-size:14px;font-weight:500;color:var(--text)}
 .product-content label.product-inline{display:flex;align-items:center;gap:8px}
 .product-content :is(input:not([type=checkbox]),textarea,select){width:100%;min-width:0;min-height:43px;padding:8px 9px;border:1px solid var(--rule);
   border-radius:10px;background:var(--bg);color:var(--text);font:400 16px/1.25 var(--body)}
@@ -143,6 +143,5 @@ button.product-row{cursor:pointer}
   .product-table-wide td:first-child::before{display:none}
 }
 
-/* тёмная тема Telegram: акцентный текст светлее */
-@media (prefers-color-scheme:dark){.product-guide b{color:color-mix(in srgb,var(--brand) 45%,#fff)}}
-.tg .product-guide b{color:var(--link,var(--brand))}
+/* тёмная тема (в том числе тёмная тема Telegram): акцентный текст светлее */
+:root.dark .product-guide b{color:color-mix(in srgb,var(--brand) 40%,#fff)}

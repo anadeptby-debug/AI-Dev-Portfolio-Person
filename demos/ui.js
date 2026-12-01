@@ -31,30 +31,43 @@ export function workspace(root, id, { name, sections, initial, guide }) {
   } catch {}
   let screen = Object.keys(sections)[0];
   let renderer;
+  const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let pending = 0;
+  // Перерисовка того же экрана (добавили в корзину, ввели значение) — без анимации и без сдвига прокрутки.
+  // Переход на другой экран — плавное появление; если шаги ушли вверх, сначала плавно возвращаем их, потом меняем экран.
+  const paint = (focus, changed) => {
+    const scroller = root.closest(".panel-scroll");
+    const keep = !changed && scroller ? scroller.scrollTop : null;
+    content.classList.toggle("still", !changed);
+    content.innerHTML = renderer(screen);
+    const hint = guide?.(screen) || "";
+    if (guideEl.innerHTML !== hint) {
+      guideEl.classList.toggle("still", !changed);
+      guideEl.innerHTML = hint;
+    }
+    guideEl.hidden = !hint;
+    if (keep !== null) scroller.scrollTop = keep;
+    if (focus) {
+      const title = content.querySelector("h3");
+      if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
+    }
+  };
   const view = (name = screen, focus = false) => {
+    const changed = name !== screen;
     screen = name;
     root.querySelectorAll("[data-screen]").forEach((button) => {
       if (button.dataset.screen === screen) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    content.innerHTML = renderer(screen);
-    const hint = guide?.(screen) || "";
-    guideEl.innerHTML = hint;
-    guideEl.hidden = !hint;
-    if (focus) {
-      const title = content.querySelector("h3");
-      if (title) {
-        title.tabIndex = -1;
-        title.focus({ preventScroll: true });
-      }
-      // если шаги ушли за верх экрана — плавно вернуть их, без рывка
-      const nav = root.querySelector(".product-nav");
-      const scroller = root.closest(".panel-scroll");
-      if (nav && scroller && nav.getBoundingClientRect().top < scroller.getBoundingClientRect().top) {
-        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        scroller.scrollBy({ top: nav.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 12, behavior: reduce ? "auto" : "smooth" });
-      }
+    clearTimeout(pending);
+    const nav = root.querySelector(".product-nav");
+    const scroller = root.closest(".panel-scroll");
+    const above = changed && focus && nav && scroller ? nav.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 12 : 0;
+    if (above < 0) {
+      scroller.scrollBy({ top: above, behavior: reduceMotion() ? "auto" : "smooth" });
+      if (!reduceMotion()) { pending = setTimeout(() => paint(focus, true), 280); return; }
     }
+    paint(focus, changed);
   };
   root.addEventListener("click", (event) => {
     const button = event.target.closest("[data-screen]");

@@ -214,8 +214,8 @@ button.product-row{cursor:pointer}
 .shop-buy{display:flex;align-items:baseline;gap:6px;margin:4px 0 6px}
 .shop-buy strong{font-size:18px}.shop-buy s{color:#86705f;font-size:13px}
 .shop-card > .product-button{justify-self:stretch}
-.shop-stepper{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:112px}
-.shop-stepper .product-button{width:40px;min-height:40px;padding:0;font-size:18px}
+.shop-stepper{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:112px;min-height:44px}
+.shop-stepper .product-button{width:44px;min-height:44px;padding:0;font-size:18px}
 .shop-stepper span{min-width:20px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
 .shop-line{grid-template-columns:40px minmax(0,1fr) auto}
 .shop-bag.mini{width:36px;height:44px}
@@ -293,3 +293,8 @@ button.product-row{cursor:pointer}
 .wb-spark{width:60px;height:20px;color:var(--quiet)}
 .wb-row{color:var(--text);text-decoration:none}
 .wb-out{font-size:14px!important;color:var(--quiet)}
+
+/* перерисовка того же экрана — без анимации, чтобы ничего не дёргалось */
+.product-content.still > *, .product-guide.still{animation:none!important}
+.wb-sim{color:#b45309;font-weight:500}
+:root.dark .wb-sim{color:#f0a24a}

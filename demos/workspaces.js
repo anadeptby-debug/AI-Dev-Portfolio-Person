@@ -161,12 +161,16 @@ export function parser(root, signal, { api = "" } = {}) {
   const app = workspace(root, "marketplace-parser", {
     name: "Мониторинг цен", sections: { monitor: "Цены", changes: "Изменения", history: "История" },
     guide: (screen) => screen === "monitor"
-      ? "<b>Шаг 1.</b> Это настоящие цены с Wildberries прямо сейчас. Нажмите на товар — откроется его страница на WB. Вставьте ссылку на любой другой товар, чтобы проверить его."
-      : screen === "changes" ? "<b>Шаг 2.</b> Товары, у которых цена изменилась со вчерашнего снимка. Такой список каждое утро приходит в Telegram."
-        : "<b>Шаг 3.</b> Каждый день сервер сохраняет цены — так копится история для графиков и выгрузки в таблицу.",
-    initial: () => ({})
+      ? "<b>Шаг 1.</b> Это настоящие цены с Wildberries прямо сейчас. Нажмите «Проверить цены» — парсер заново опросит WB и сравнит с прошлой проверкой."
+      : screen === "changes" ? (lastCheck() ? "<b>Шаг 2.</b> Что изменилось с прошлой проверки. Такое сообщение приходит в Telegram. Дальше — шаг 3 «История»."
+        : "Сначала нажмите «Проверить цены» на шаге 1.")
+        : "<b>Шаг 3.</b> Каждая проверка сохраняется — из этой истории строятся графики и выгрузка в таблицу.",
+    initial: () => ({ checks: [] })
   });
-  let live = null, error = "", loading = false, lookup = null, lookupBusy = false;
+  const { state } = app;
+  if (!Array.isArray(state.checks)) state.checks = [];
+  let live = null, error = "", loading = false, lookup = null, lookupBusy = false, checking = false;
+  const lastCheck = () => state.checks[0];
   const items = () => (live?.items || []);
   const changed = () => items().filter((i) => i.price && i.previous && i.price !== i.previous);
   const spark = (history) => {
@@ -194,10 +198,23 @@ export function parser(root, signal, { api = "" } = {}) {
 
   app.render((screen) => {
     if (screen === "changes") {
-      const list = changed();
-      return `${heading("Изменения за день", "", list.length ? action("Выгрузить CSV", "export") : "")}${status()}
-        ${live ? (list.length ? `<section class="wb-live">${source()}<div class="wb-list">${list.map(row).join("")}</div></section>`
-          : empty("Со вчерашнего снимка цены не менялись — или снимок пока один. Сервер сохраняет цены каждое утро в 9:00 МСК, изменения появятся здесь после следующего снимка.")) : ""}`;
+      const check = lastCheck();
+      if (!check) return `${heading("Изменения")}${empty("Проверок пока не было.")}${action("Перейти к ценам", "monitor", { primary: true })}`;
+      const down = check.changes.filter((c) => c.now < c.was).length;
+      return `${heading(`Проверка в ${new Date(check.at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}`, "", action("Выгрузить CSV", "export-changes"))}
+        <div class="product-metrics">${metric("Проверено", check.total)}${metric("Подешевели", down)}${metric("Подорожали", check.changes.length - down)}</div>
+        ${check.changes.length ? `<section class="wb-live"><div class="wb-list">${check.changes.map((c) => {
+          const diff = c.now - c.was;
+          return `<a class="wb-item" href="${e(c.url)}" target="_blank" rel="noopener"><div class="wb-main"><strong>${e(c.name)}</strong>
+            <small>было ${money(c.was)} · арт. ${e(c.nm)}${c.sim ? ' · <span class="wb-sim">имитация для демо</span>' : ""}</small></div>
+            <div class="wb-side"><strong>${money(c.now)}</strong>${pill(`${diff > 0 ? "+" : "−"}${money(Math.abs(diff))}`, diff < 0 ? "green" : "amber")}<span class="wb-open">Открыть на WB</span></div></a>`;
+        }).join("")}</div></section>` : empty("Цены не изменились.")}
+        <section class="product-section"><h4>Так это приходит в Telegram</h4>
+          <div class="tg-preview"><div class="tg-bubble"><b>📉 Мониторинг цен: ${check.changes.length} изменени${check.changes.length === 1 ? "е" : check.changes.length < 5 ? "я" : "й"}</b>
+            ${check.changes.slice(0, 5).map((c) => `${e(c.name.slice(0, 32))}${c.name.length > 32 ? "…" : ""}: ${money(c.was)} → <b>${money(c.now)}</b>`).join("<br>") || "Без изменений"}
+            <small>Каждое утро в 9:00 и по кнопке</small></div></div></section>
+        ${check.changes.some((c) => c.sim) ? '<p class="product-muted">За минуты реальные цены почти не меняются, поэтому часть изменений в демо имитирована и подписана. В настоящем мониторинге — только реальные изменения.</p>' : ""}
+        ${action("Дальше: история", "history", { primary: true })}`;
     }
     if (screen === "history") {
       const days = new Map();
@@ -206,15 +223,17 @@ export function parser(root, signal, { api = "" } = {}) {
         const d = days.get(h.day) || { count: 0, sum: 0 };
         d.count++; d.sum += h.price; days.set(h.day, d);
       }
-      const list = [...days.entries()].sort((a, b) => b[0].localeCompare(a[0]));
-      return `${heading("Снимки цен", "", items().length ? action("Выгрузить CSV", "export") : "")}${status()}
-        ${live ? (list.length ? table("Снимки", ["Дата", "Товаров", "Средняя цена"], list.map(([day, d]) =>
-          [e(new Date(day + "T12:00:00Z").toLocaleDateString("ru-RU", { day: "numeric", month: "long" })), d.count, money(Math.round(d.sum / d.count))]))
-          + '<p class="product-muted">У каждого товара на шаге 1 есть мини-график цены за последние дни.</p>'
-          : empty("Снимков пока нет: первый появится сегодня, дальше — каждое утро.")) : ""}`;
+      const snaps = [...days.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+      return `${heading("История проверок", "", state.checks.length ? action("Выгрузить CSV", "export-history") : "")}
+        ${state.checks.length ? table("Проверки", ["Когда", "Товаров", "Изменений"], state.checks.map((c) =>
+          [e(new Date(c.at).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })), c.total, c.changes.length]))
+          : empty("Проверок пока не было — нажмите «Проверить цены» на шаге 1.")}
+        ${snaps.length ? `<section class="product-section"><h4>Ежедневные снимки на сервере</h4>${table("Снимки", ["Дата", "Товаров", "Средняя цена"], snaps.map(([day, d]) =>
+          [e(new Date(day + "T12:00:00Z").toLocaleDateString("ru-RU", { day: "numeric", month: "long" })), d.count, money(Math.round(d.sum / d.count))]))}</section>` : ""}
+        ${state.checks.length ? action("Проверить ещё раз", "check") : action("Перейти к ценам", "monitor", { primary: true })}`;
     }
     const list = items();
-    return `${heading("Цены сейчас", "", api ? action(loading ? "Обновляю…" : "Обновить", "reload", { disabled: loading }) : "")}
+    return `${heading("Цены сейчас", "", api ? action(checking ? "Проверяю…" : "Проверить цены", "check", { primary: true, disabled: checking || loading }) : "")}
       ${list.length ? `<div class="product-metrics">${metric("Товаров", list.length)}${metric("Подешевели", changed().filter((i) => i.price < i.previous).length)}
         ${metric("Нет в наличии", list.filter((i) => !i.price).length)}</div>` : ""}
       ${status()}
@@ -243,8 +262,50 @@ export function parser(root, signal, { api = "" } = {}) {
     loading = false;
     if (!signal.aborted) app.view();
   }
+  // Проверка: заново запрашиваем цены у WB и сравниваем с прошлой проверкой (или со вчерашним снимком).
+  // За минуты реальные цены почти не меняются, поэтому 2–3 товарам добавляем изменение и подписываем «имитация для демо».
+  async function runCheck() {
+    if (checking) return;
+    checking = true; app.view();
+    // сравниваем только с реальными ценами прошлой проверки — имитированные изменения не переносятся
+    const before = new Map((lastCheck()?.prices || []).map((p) => [p.nm, p.price]));
+    await load();
+    const priced = items().filter((i) => i.price > 0);
+    if (!priced.length) { checking = false; app.view(); return; }
+    const changes = [];
+    const prices = [];
+    for (const item of priced) {
+      const was = before.get(item.nm) ?? item.previous ?? item.price;
+      prices.push({ nm: item.nm, price: item.price });
+      if (was && was !== item.price) changes.push({ nm: item.nm, name: item.name, url: item.url, was, now: item.price, sim: false });
+    }
+    const pool = priced.filter((i) => !changes.some((c) => c.nm === i.nm)).sort(() => Math.random() - 0.5).slice(0, 2 + Math.round(Math.random()));
+    for (const item of pool) {
+      const sign = Math.random() < 0.6 ? -1 : 1;
+      const delta = Math.max(10, Math.round((item.price * (0.03 + Math.random() * 0.09)) / 10) * 10);
+      const now = Math.max(10, item.price + sign * delta);
+      changes.push({ nm: item.nm, name: item.name, url: item.url, was: item.price, now, sim: true });
+    }
+    state.checks.unshift({ at: timestamp(), total: priced.length, changes, prices });
+    state.checks = state.checks.slice(0, 15);
+    app.save();
+    checking = false;
+    if (!signal.aborted) app.view("changes", true);
+  }
+
   handle(root, {
     reload: () => load(),
+    check: () => runCheck(),
+    monitor: () => app.view("monitor", true),
+    history: () => app.view("history", true),
+    "export-changes"() {
+      const c = lastCheck();
+      csv("izmeneniya-cen.csv", [["Артикул", "Товар", "Было", "Стало", "Изменение", "Ссылка", "Имитация"],
+        ...c.changes.map((x) => [x.nm, x.name, x.was, x.now, x.now - x.was, x.url, x.sim ? "да" : ""])]);
+    },
+    "export-history"() {
+      csv("istoriya-proverok.csv", [["Когда", "Товаров", "Изменений"], ...state.checks.map((c) => [new Date(c.at).toLocaleString("ru-RU"), c.total, c.changes.length])]);
+    },
     export() {
       csv("wildberries-prices.csv", [["Артикул", "Товар", "Бренд", "Цена", "Вчера", "Остаток", "Рейтинг", "Отзывы", "Ссылка"],
         ...items().map((i) => [i.nm, i.name, i.brand, i.price || "", i.previous || "", i.qty || 0, i.rating ?? "", i.feedbacks ?? "", i.url])]);

@@ -254,6 +254,13 @@ export function website(root) {
     initial: () => ({ cart: {}, orders: [] })
   });
   const { state } = app;
+  // корзина и заказы из старых версий магазина — без веса; такие записи отбрасываем
+  if (!state.cart || typeof state.cart !== "object") state.cart = {};
+  for (const key of Object.keys(state.cart)) {
+    const [id, w] = key.split(":");
+    if (!weights[w] || !coffee.some((c) => c.id === id) || !(state.cart[key] > 0)) delete state.cart[key];
+  }
+  state.orders = (Array.isArray(state.orders) ? state.orders : []).filter((o) => o?.lines?.every((l) => l.weight) && delivery[o.method] && payments[o.pay]);
   let filter = "", method = "courier", pay = "card";
   const chosen = {};
   const lines = () => Object.entries(state.cart).map(([key, qty]) => { const [id, w] = key.split(":"); const c = coffee.find((x) => x.id === id); return { key, c, w, qty, price: priceOf(c, w) }; });

@@ -242,7 +242,7 @@ import { clearDemo, mountDemo } from "./demos/index.js";
     "ai-assistant": '<div class="event"><small>Ассистент клиники</small>Записал вас на субботу, <b>11:00</b></div>',
     "telegram-bot": '<div class="event tilt-r"><small>Бот</small><span class="ok">Оплата прошла</span><b>990 ₽ / месяц</b></div>',
     "marketplace-parser": '<div class="event"><small>Мониторинг цен</small>Конкурент снизил цену <b class="down">−210 ₽</b></div>',
-    "crm-integration": '<div class="event tilt-r"><small>Новая сделка в CRM</small><b>Анна, кухня</b>источник: реклама</div>',
+    "crm-integration": '<div class="event tilt-r"><small>Заявка с сайта в CRM</small><b>Анна, кухня</b>источник: реклама</div>',
     "ai-1c": '<div class="event"><small>Ответ из 1С</small><b>412 800 ₽</b>отгрузки за октябрь</div>',
     "website": '<div class="event tilt-r"><small>Новый заказ на сайте</small><b>2 470 ₽</b>пришёл владельцу в Telegram</div>',
     "other": '<div class="event"><small>Утренний отчёт</small><b>Хит недели</b>кофемолка</div>',
@@ -321,7 +321,16 @@ import { clearDemo, mountDemo } from "./demos/index.js";
     demoSession = new AbortController();
     const body = document.createElement("div");
     $("demoMount").replaceChildren(body);
-    mountDemo(current.id, body, demoSession.signal, { api: data.api || "" });
+    try {
+      mountDemo(current.id, body, demoSession.signal, { api: data.api || "" });
+    } catch (error) {
+      // сохранённые данные демо от старой версии могли сломать его — сбрасываем и запускаем заново
+      console.warn("Демо не запустилось, сбрасываю его данные", error);
+      clearDemo(current.id);
+      body.replaceChildren();
+      try { mountDemo(current.id, body, demoSession.signal, { api: data.api || "" }); }
+      catch { body.innerHTML = '<p class="demo-note">Демо не загрузилось. Закройте карточку и откройте снова.</p>'; }
+    }
     if (restoreFocus) $("demoReset").focus({ preventScroll: true });
   }
 
@@ -355,7 +364,7 @@ import { clearDemo, mountDemo } from "./demos/index.js";
             <div><h3>${esc(b.title)}</h3><span>@${esc(b.username)}</span></div></div><p>${esc(b.what)}</p>
             <ol>${(b.try || []).map((t) => `<li>${esc(t)}</li>`).join("")}</ol>
             <button type="button" class="qr primary bot-open" data-bot="${esc(b.username)}">Открыть в Telegram</button></article>`).join("")}</section>` : ""}
-        <section class="sec"><h2 class="sec-title">${s.id === "other" ? "Что ещё делаю" : "Что сделаю для вас"}</h2>
+        <section class="sec"><h2 class="sec-title">${s.id === "other" ? "Что ещё делаю" : "Что могу сделать"}</h2>
         <div class="card2"><ul class="checks">${s.includes.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>
           ${fits.length ? `<p class="meta-line"><b>Подходит:</b> ${esc(fits.join(", "))}</p>` : ""}
           ${s.stack ? `<p class="meta-line"><b>Стек:</b> ${esc(s.stack)}</p>` : ""}</div></section>

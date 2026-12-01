@@ -56,6 +56,14 @@ export async function prices(url, env) {
   const articles = String(env.WB_ARTICLES || "").split(/[,\s]+/).filter(Boolean);
   if (!articles.length) return { items: [] };
   const live = await fetchWb(articles);
+  // первый запрос за день сразу сохраняет снимок — история начинается в день подключения, а не со следующего утра
+  const day = today();
+  const saved = await env.DB.prepare("SELECT COUNT(*) AS n FROM prices WHERE day = ?").bind(day).first();
+  const priced = live.filter((i) => i.price > 0);
+  if (!saved?.n && priced.length) {
+    await env.DB.batch(priced.map((i) => env.DB.prepare(`INSERT OR IGNORE INTO prices (nm, day, name, brand, price, qty, rating, feedbacks)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(i.nm, day, i.name, i.brand, i.price, i.qty, i.rating, i.feedbacks)));
+  }
   const rows = await env.DB.prepare(`SELECT nm, day, price FROM prices WHERE nm IN (${articles.map(() => "?").join(",")}) ORDER BY day DESC`)
     .bind(...articles.map(Number)).all();
   return {
